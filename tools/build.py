@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser()
 parser.add_argument('--name', default='GG-IPA')
 options = parser.parse_args()
-if options.name not in ('GG-IPA', 'GG-IPA-Test', 'GG-IPA-Private', 'GG-IPA-2FA', 'GG-IPA-2FA-Fix', 'GG-IPA-0.4.2', 'GG-IPA-0.5', 'GG-IPA-0.6', 'GG-IPA-0.7', 'GG-IPA-0.8', 'GG-IPA-0.9', 'GG-IPA-0.10', 'GG-IPA-0.11', 'GG-IPA-0.12', 'GG-IPA-0.13', 'GG-IPA-0.14', 'GG-IPA-0.15'):
+if options.name not in ('GG-IPA', 'GG-IPA-Test', 'GG-IPA-Private', 'GG-IPA-2FA', 'GG-IPA-2FA-Fix', 'GG-IPA-0.4.2', 'GG-IPA-0.5', 'GG-IPA-0.6', 'GG-IPA-0.7', 'GG-IPA-0.8', 'GG-IPA-0.9', 'GG-IPA-0.10', 'GG-IPA-0.11', 'GG-IPA-0.12', 'GG-IPA-0.13', 'GG-IPA-0.14', 'GG-IPA-0.15', 'GG-IPA-0.16'):
     parser.error('Unsupported build name')
 engine=json.loads((root/'upstream/engine-integrity.json').read_text('utf-8'))
 actual=hashlib.sha256((root/'vendor/bin/gg-ipa-engine.exe').read_bytes()).hexdigest()

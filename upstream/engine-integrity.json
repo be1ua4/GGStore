@@ -5,7 +5,7 @@
   "source_directory": "backend/ipatool",
   "compiler": "go version go1.27.4 windows/amd64",
   "compiler_exe_sha256": "8328d44e29aafb5779e4424c639fa18cbd0a437cf71faa0b0f1ccc7b2c6fb98c",
-  "source_inventory_sha256": "d468f2b8250996cf0589b1167eceb089a2884cb199f3296a9df8b4807143ccf3",
+  "source_inventory_sha256": "8b9df8a18cdc0ec3422f9e66b9ee30d71d88baa0bf7dfc25c93678be30fb9fc3",
   "source_inventory": {
     "cmd/auth.go": "528e4863e01e8d6c1450b27f2d1a03349414fed13c2ad489c9b66a44d05023b3",
     "cmd/auth_test.go": "4bf4d6b02d463f8ca33ed40dab637bac5c2f173a19b533ae425c340b6a776326",
@@ -25,6 +25,8 @@
     "cmd/gg/terminal_fixture_test.go": "4ddcb98b89fdb1252d3d0d9d499d3e4b8aabd8eaf09439624674cec7ff5069d6",
     "cmd/gg/verification.go": "b7f3629b325e0232f8aab42b1bd09417f9362aa67eb6ce090845e63c3aeaa8cd",
     "cmd/gg/verification_test.go": "7635ce21cb30fcd936c31c38e029a7d11ae52faa5cd445c18d9c12ec853ad186",
+    "cmd/gg-setup/main.go": "3b499be088c97ffdfe6b14839359c3bc84a9bf0f8ea2219c06c7bcf40860b379",
+    "cmd/gg-setup/main_test.go": "88159637d1d3be1bc1e1f321786c3fccd3c51e900ad04be235c851822050fb8c",
     "cmd/keyring_default.go": "43b621292a167214130216ed78f3268d175836bda03b141c648784755c3cb4ce",
     "cmd/keyring_ios.go": "5e9f3bb607e3defd5b831552f7561ea7b5c09101e681de3873267090cebeef7c",
     "cmd/keyring_ios_test.go": "18c93614dcd2a6817bbfad1a594b2daddba31f60235d6d1f1be84cb90b695cdb",

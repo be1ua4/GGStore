@@ -1,7 +1,13 @@
 import base64
+import hashlib
 import json
+import os
+import stat
+import tempfile
 import unittest
+import zipfile
 from datetime import datetime,timezone,timedelta
+from pathlib import Path
 from unittest.mock import patch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
@@ -92,3 +98,70 @@ class UpdateTests(unittest.TestCase):
             checker.release_loaded(json.dumps({'draft':False,'prerelease':False,'tag_name':'v0.16','assets':[]}).encode())
             request.assert_not_called()
         self.assertTrue(errors)
+
+    def test_archive_url_allowlist(self):
+        name='GG-IPA-0.16-windows-x64.zip'
+        self.assertTrue(updates.allowed_archive_url(f'https://github.com/be1ua4/ggapp/releases/download/v0.16/{name}','0.16',name))
+        self.assertTrue(updates.allowed_archive_url('https://objects.githubusercontent.com/pkg?sig=1','0.16',name))
+        for bad in (f'http://github.com/be1ua4/ggapp/releases/download/v0.16/{name}',
+                    f'https://github.com/attacker/ggapp/releases/download/v0.16/{name}',
+                    'https://github.com/be1ua4/ggapp/releases/download/v0.16/other.zip',
+                    'https://user:pass@objects.githubusercontent.com/pkg'):
+            self.assertFalse(updates.allowed_archive_url(bad,'0.16',name))
+
+    def test_safe_extract_update_verifies_hash_provenance_and_paths(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            exe_bytes=b'MZ-synthetic-exe'
+            prov={'files':{'GG-IPA.exe':hashlib.sha256(exe_bytes).hexdigest()}}
+            prov_bytes=json.dumps(prov).encode()
+            archive=root/'update.zip'
+            with zipfile.ZipFile(archive,'w') as zf:
+                zf.writestr('GG-IPA/GG-IPA.exe',exe_bytes)
+                zf.writestr('GG-IPA/BUILD-PROVENANCE.json',prov_bytes)
+            digest=hashlib.sha256(archive.read_bytes()).hexdigest()
+            size=archive.stat().st_size
+            extracted=updates.safe_extract_update(archive,root/'ok',digest,size)
+            self.assertEqual((extracted/'GG-IPA.exe').read_bytes(),exe_bytes)
+            with self.assertRaises(ValueError):
+                updates.safe_extract_update(archive,root/'bad-hash','0'*64,size)
+            bad_zip=root/'evil.zip'
+            with zipfile.ZipFile(bad_zip,'w') as zf:
+                info=zipfile.ZipInfo('GG-IPA/../evil.exe')
+                zf.writestr(info,b'bad')
+            with self.assertRaises(ValueError):
+                updates.safe_extract_update(bad_zip,root/'bad-zip',hashlib.sha256(bad_zip.read_bytes()).hexdigest(),bad_zip.stat().st_size)
+            sym_zip=root/'sym.zip'
+            with zipfile.ZipFile(sym_zip,'w') as zf:
+                info=zipfile.ZipInfo('GG-IPA/GG-IPA.exe')
+                info.external_attr=(stat.S_IFLNK|0o777)<<16
+                zf.writestr(info,b'target')
+            with self.assertRaises(ValueError):
+                updates.safe_extract_update(sym_zip,root/'bad-sym',hashlib.sha256(sym_zip.read_bytes()).hexdigest(),sym_zip.stat().st_size)
+            tamper_zip=root/'tamper.zip'
+            with zipfile.ZipFile(tamper_zip,'w') as zf:
+                zf.writestr('GG-IPA/GG-IPA.exe',b'tampered')
+                zf.writestr('GG-IPA/BUILD-PROVENANCE.json',prov_bytes)
+            with self.assertRaises(ValueError):
+                updates.safe_extract_update(tamper_zip,root/'bad-prov',hashlib.sha256(tamper_zip.read_bytes()).hexdigest(),tamper_zip.stat().st_size)
+
+    def test_apply_staged_update_swaps_preserves_session_and_rolls_back(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            with patch.dict(os.environ,{'LOCALAPPDATA':str(root)}):
+                app_dir=root/'GG IPA'/'App'
+                session_dir=root/'GG IPA'/'Session'
+                staging=root/'GG IPA'/'Updates'/'staging-test'/'payload'
+                app_dir.mkdir(parents=True)
+                session_dir.mkdir(parents=True)
+                staging.mkdir(parents=True)
+                (app_dir/'GG-IPA.exe').write_bytes(b'old-exe')
+                (session_dir/'session.dpapi').write_bytes(b'dpapi-data')
+                (staging/'GG-IPA.exe').write_bytes(b'new-exe')
+                updates.apply_staged_update(0,app_dir,staging,launch=False)
+                self.assertEqual((app_dir/'GG-IPA.exe').read_bytes(),b'new-exe')
+                self.assertEqual((session_dir/'session.dpapi').read_bytes(),b'dpapi-data')
+                with patch.object(updates.shutil,'copytree',side_effect=OSError('disk full')):
+                    with self.assertRaises(OSError):
+                        updates.apply_staged_update(0,app_dir,staging,launch=False)
+                self.assertEqual((app_dir/'GG-IPA.exe').read_bytes(),b'new-exe')

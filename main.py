@@ -120,9 +120,73 @@ def self_check(output):
     from ggapp.gui import dispose_application
     dispose_application(app)
 
+def _apply_update_cli():
+    from pathlib import Path
+    from ggapp.updates import apply_staged_update
+    pid = int(sys.argv[sys.argv.index('--pid') + 1])
+    target = Path(sys.argv[sys.argv.index('--target') + 1])
+    source = Path(sys.argv[sys.argv.index('--source') + 1])
+    try:
+        apply_staged_update(pid, target, source, launch=True)
+    except Exception as error:
+        if os.name == 'nt':
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, str(error), 'Обновление GG IPA', 0x10)
+        raise SystemExit(1)
+
+
+def _uninstall_cli():
+    import ctypes
+    import subprocess
+    import winreg
+    from pathlib import Path
+    silent = '--silent' in sys.argv
+    if not silent and os.name == 'nt':
+        choice = ctypes.windll.user32.MessageBoxW(
+            None,
+            'Удалить программу GG IPA?\n\nСохранённая сессия Apple Account и локальная библиотека в %LOCALAPPDATA%\\GG IPA останутся нетронутыми.',
+            'Удаление GG IPA',
+            0x04 | 0x20,
+        )
+        if choice != 6:  # IDYES
+            return
+    desktop = Path.home() / 'Desktop' / 'GG IPA.lnk'
+    start_menu = Path(os.environ.get('APPDATA', str(Path.home()))) / 'Microsoft' / 'Windows' / 'Start Menu' / 'Programs' / 'GG IPA.lnk'
+    for shortcut in (desktop, start_menu):
+        shortcut.unlink(missing_ok=True)
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Windows\CurrentVersion\Uninstall\GG IPA')
+    except OSError:
+        pass
+    app_dir = Path(sys.executable).resolve().parent
+    expected_dir = (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'GG IPA' / 'App').resolve()
+    if getattr(sys, 'frozen', False) and app_dir == expected_dir:
+        comspec = os.environ.get('COMSPEC', 'cmd.exe')
+        subprocess.Popen(
+            [comspec, '/C', 'ping 127.0.0.1 -n 3 >NUL & rmdir /S /Q "' + str(app_dir) + '"'],
+            close_fds=True,
+            creationflags=0x08000000,
+        )
+
+
 if __name__ == '__main__':
-    if '--self-check' in sys.argv:
+    if '--apply-update' in sys.argv:
+        _apply_update_cli()
+    elif '--uninstall' in sys.argv:
+        _uninstall_cli()
+    elif '--self-check' in sys.argv:
         self_check(sys.argv[sys.argv.index('--self-check') + 1])
     else:
+        if '--cleanup-update' in sys.argv:
+            import threading
+            from pathlib import Path
+            from ggapp.updates import cleanup_update_artifacts
+            idx = sys.argv.index('--cleanup-update')
+            if idx + 3 < len(sys.argv):
+                threading.Thread(
+                    target=cleanup_update_artifacts,
+                    args=(Path(sys.argv[idx + 1]), Path(sys.argv[idx + 2]), int(sys.argv[idx + 3])),
+                    daemon=True,
+                ).start()
         from ggapp.gui import main
         main()

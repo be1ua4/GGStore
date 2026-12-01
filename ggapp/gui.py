@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import sys
 import time
 import hashlib
+from pathlib import Path
 from queue import Queue, Empty
 from threading import Event
 from PySide6.QtCore import Qt, QThread, Signal, QTimer, QSize, QUrl, QPointF
@@ -22,7 +24,7 @@ from .verification import VerificationDialog
 from .workflow import account_from_events, app_events, install_owned_app, probe_devices, merge_apps
 from .catalog import complete_catalog, known_app_id, archive_search, favorite_apps, with_favorites
 from .search import PublicSearch
-from .updates import UpdateChecker
+from .updates import UpdateChecker, UpdateDownloader, launch_staged_updater
 from .release import VERSION
 
 STYLE = '''
@@ -386,13 +388,26 @@ class AppStoreDialog(QDialog):
         super().reject()
 
 
+def _install_dir_writable(folder: Path) -> bool:
+    try:
+        probe = folder / f'.write-check-{os.getpid()}'
+        probe.write_bytes(b'')
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
 class UpdateDialog(QDialog):
     def __init__(self,parent):
         super().__init__(parent)
         self.setWindowTitle('Обновить GG IPA')
-        self.resize(520,210)
+        self.resize(540,220)
         self.release_url=None
+        self.update_info=None
+        self.downloading=False
         self.checker=UpdateChecker(self)
+        self.downloader=UpdateDownloader(self)
         box=QVBoxLayout(self)
         box.setContentsMargins(20,20,20,16)
         box.setSpacing(12)
@@ -408,19 +423,41 @@ class UpdateDialog(QDialog):
         self.action=button('Проверить ещё раз',self.proceed,primary=True)
         self.action.setEnabled(False)
         buttons.addWidget(self.action)
+        self.open_page_button=button('Страница релиза',self.open_release_page,link=True)
+        self.open_page_button.hide()
+        buttons.addWidget(self.open_page_button)
         buttons.addStretch()
         buttons.addWidget(button('Закрыть',self.reject,link=True))
         box.addLayout(buttons)
         self.checker.failed.connect(self.failed)
         self.checker.result.connect(self.loaded)
-    def proceed(self):
+        self.downloader.progress.connect(self.download_progress)
+        self.downloader.failed.connect(self.download_failed)
+        self.downloader.ready.connect(self.download_ready)
+    def open_release_page(self):
         if self.release_url:
             QDesktopServices.openUrl(QUrl(self.release_url))
+    def proceed(self):
+        if self.update_info and self.update_info.get('newer') and self._can_self_update():
+            self.downloading=True
+            self.action.setEnabled(False)
+            self.busy.setRange(0,100)
+            self.busy.setValue(0)
+            self.busy.show()
+            self.note.setText('Скачиваем обновление с GitHub…')
+            self.downloader.download(self.update_info)
+        elif self.release_url:
+            self.open_release_page()
         else:
             self.action.setEnabled(False)
+            self.busy.setRange(0,0)
             self.busy.show()
             self.note.setText('Проверяем подписанные сведения о релизе на GitHub…')
             self.checker.check()
+    def _can_self_update(self):
+        return (getattr(sys,'frozen',False)
+                and bool(self.update_info and self.update_info.get('download_url'))
+                and _install_dir_writable(Path(sys.executable).resolve().parent))
     def failed(self,message):
         self.note.setText(message)
         self.busy.hide()
@@ -429,13 +466,47 @@ class UpdateDialog(QDialog):
         self.busy.hide()
         self.action.setEnabled(True)
         if result['newer']:
-            self.note.setText('Доступна версия '+result['version']+'. Подпись сведений о релизе подтверждена. В этой предварительной версии установка обновления выполняется вручную со страницы релиза.')
+            self.update_info=result
             self.release_url=result['release_url']
-            self.action.setText('Открыть релиз')
+            self.open_page_button.show()
+            if self._can_self_update():
+                self.note.setText('Доступна версия '+result['version']+'. Подпись сведений о релизе подтверждена. Нажмите «Обновить и перезапустить», чтобы скачать и установить обновление.')
+                self.action.setText('Обновить и перезапустить')
+            else:
+                self.note.setText('Доступна версия '+result['version']+'. Подпись сведений о релизе подтверждена. Откройте страницу релиза для установки.')
+                self.action.setText('Открыть релиз')
         else:
             self.note.setText('У вас актуальная версия. Подпись сведений о релизе подтверждена.')
+    def download_progress(self,received,total):
+        if total>0:
+            percent=min(100,received*100//total)
+            self.busy.setRange(0,100)
+            self.busy.setValue(percent)
+            self.note.setText(f'Скачивание обновления: {percent}% · {received/1024**2:.1f} из {total/1024**2:.1f} МБ')
+    def download_failed(self,message):
+        self.downloading=False
+        self.busy.hide()
+        self.action.setEnabled(True)
+        self.action.setText('Повторить обновление' if self._can_self_update() else 'Открыть релиз')
+        self.note.setText(message)
+    def download_ready(self,payload_dir):
+        self.downloading=False
+        self.note.setText('Обновление проверено. Перезапускаем приложение…')
+        target_dir=Path(sys.executable).resolve().parent
+        try:
+            launch_staged_updater(Path(payload_dir),target_dir)
+        except Exception:
+            self.download_failed('Не удалось запустить установщик обновления.')
+            return
+        self.accept()
+        if self.parent() is not None:
+            self.parent().close()
+        app=QApplication.instance()
+        if app is not None:
+            app.quit()
     def reject(self):
         self.checker.cancel()
+        self.downloader.cancel()
         super().reject()
 
 
@@ -1285,14 +1356,14 @@ class Window(QMainWindow):
             action.triggered.connect(lambda checked=False,index=index:self.sort_order.setCurrentIndex(index))
         menu.addSeparator()
         updates=menu.addAction('Обновить GG IPA…',self.check_updates)
-        updates.setEnabled(self.worker is None)
+        updates.setEnabled(self.worker is None and not self.installing)
         if self.account_data:
             menu.addAction(self.recover_button)
             menu.addSeparator()
         menu.addAction('О программе',self.about)
         menu.exec(self.more_button.mapToGlobal(self.more_button.rect().bottomLeft()))
     def check_updates(self):
-        if self.worker:
+        if self.worker or self.installing:
             return
         dialog=UpdateDialog(self)
         dialog.checker.check()
@@ -1307,7 +1378,7 @@ class Window(QMainWindow):
         self.begin('logout',lambda w:self.store(w,'auth','revoke'),done)
     def about(self):
         dialog = QMessageBox(QMessageBox.Icon.Information,'О программе',
-            f'GG IPA · предварительная версия {VERSION}\n\nПокупки аккаунта и приложения подключённого iPhone в одном списке.\nПароль не сохраняется. Сессия защищена Windows DPAPI.\nЭто стороннее приложение, не продукт Apple. Независимый аудит ещё не завершён.\n\nДля подключения нужны USB-компоненты Apple.\nПроверка обновлений: «··· → Обновить GG IPA». Автоматическая замена версии пока не включена.',QMessageBox.StandardButton.Ok,self)
+            f'GG IPA · предварительная версия {VERSION}\n\nПокупки аккаунта и приложения подключённого iPhone в одном списке.\nПароль не сохраняется. Сессия защищена Windows DPAPI.\nЭто стороннее приложение, не продукт Apple. Независимый аудит ещё не завершён.\n\nДля подключения нужны USB-компоненты Apple.\nОбновление приложения: «··· → Обновить GG IPA».',QMessageBox.StandardButton.Ok,self)
         dialog.setTextFormat(Qt.TextFormat.PlainText)
         if self.last_error:
             dialog.setDetailedText('Последняя ошибка:\n'+self.last_error[:2500])

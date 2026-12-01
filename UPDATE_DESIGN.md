@@ -1,6 +1,39 @@
 # Обновления GG IPA через GitHub Releases
 
-## Что сделано в 0.15
+## Что реализовано в 0.16
+
+В 0.16 поверх проверки Ed25519-метаданных добавлено полное внутрипрограммное обновление
+из GitHub Releases (`be1ua4/ggapp`):
+
+1. **Проверка релиза (`UpdateChecker`)**: запрашивает `/releases/latest`, проверяет
+   `gg-ipa-update.json` (Ed25519-подпись над исходным payload, `schema`, `app`,
+   `repository`, `platform`, `version`, срок действия ≤ 31 дня, отсутствие дублей JSON)
+   и ссылку на архив `GG-IPA-<version>-windows-x64.zip`. Для анонимных клиентов
+   репозиторий `be1ua4/ggapp` должен быть **Public** на GitHub.
+2. **Скачивание и проверка (`UpdateDownloader` + `safe_extract_update`)**: отдельный Qt-клиент
+   без cookies/токенов скачивает ZIP только по HTTPS с `github.com` /
+   `release-assets.githubusercontent.com` / `objects.githubusercontent.com` (≤ 3 перенаправлений),
+   стримит байты в `%LOCALAPPDATA%\GG IPA\Updates\staging-*\package.zip.partial`,
+   сверяет точный размер, SHA-256 архива, безопасность путей ZIP (запрет `..`, симлинков,
+   бомб распаковки) и SHA-256 каждого файла по `BUILD-PROVENANCE.json`.
+3. **Атомарная замена и откат (`apply_staged_update`)**: распакованный `GG-IPA.exe`
+   запускается с `--apply-update`, дожидается завершения старого процесса, переносит старую
+   папку `%LOCALAPPDATA%\GG IPA\App` в временный `.backup-*`, копирует новую версию,
+   перезапускает приложение и удаляет временные файлы. При ошибке копирования старая
+   папка автоматически восстанавливается. Папки `Session`, `DeviceHistory`, `Library`
+   и `Runtime` лежат рядом и не затрагиваются.
+4. **Простой установщик (`GG-IPA-Setup.exe`)**: нативный Windows GUI-установщик на Go
+   (`backend/ipatool/cmd/gg-setup`) со встроенным ZIP-пакетом, проверкой SHA-256 и
+   `BUILD-PROVENANCE.json`, установкой в `%LOCALAPPDATA%\GG IPA\App`, ярлыками на
+   рабочий стол / в меню «Пуск» и записью удаления в `HKCU\...\Uninstall\GG IPA`.
+
+Ограничения:
+- Бинарные файлы (`GG-IPA.exe`, `GG-IPA-Setup.exe`) пока не подписаны Windows
+  Authenticode-сертификатом, поэтому SmartScreen может запрашивать подтверждение запуска.
+- Для автоматического фонового обновления без нажатия кнопки пользователем по-прежнему
+  предпочтительна будущая миграция на подписанный MSIX + App Installer.
+
+## Что было сделано в 0.15 (история)
 
 В меню «··· → Обновить GG IPA» добавлена асинхронная проверка
 `be1ua4/ggapp`. Окно закрывается с отменой запроса, без ожидания потока.
