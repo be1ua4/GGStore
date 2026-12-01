@@ -61,7 +61,7 @@ jobs:
         shell: pwsh
         run: |
           $ver = (.\.build-venv\Scripts\python.exe -c "from ggapp.release import VERSION; print(VERSION)").Trim()
-          .\.build-venv\Scripts\python.exe tools/build.py --name GG-IPA
+          .\.build-venv\Scripts\python.exe tools/build.py --name GGStore
           .\.build-venv\Scripts\python.exe tools/verify_frozen_07.py $ver
           .\.build-venv\Scripts\python.exe tools/package_release.py
           .\.build-venv\Scripts\python.exe tools/build_installer.py
@@ -69,10 +69,10 @@ jobs:
       - name: Upload unsigned build artifacts for SignPath.io signing
         uses: actions/upload-artifact@v4
         with:
-          name: gg-ipa-windows-unsigned
+          name: ggstore-windows-unsigned
           path: |
-            dist/GG-IPA-*-windows-x64.zip
-            dist/GG-IPA-Setup.exe
-            dist/GG-IPA/GG-IPA.exe
+            dist/GGStore-*-windows-x64.zip
+            dist/GGStore-Setup.exe
+            dist/GGStore/GGStore.exe
             vendor/bin/gg-ipa-engine.exe
           if-no-files-found: error

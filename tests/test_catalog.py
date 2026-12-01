@@ -35,3 +35,10 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(window.store_table.rowCount(), 4)
         self.assertTrue(all(app.get('_catalogOnly') for app in window.apps))
         window.close()
+
+    def test_sberkids_and_sberbank_archived_entries_found(self):
+        from ggapp.catalog import archive_search
+        kids = archive_search('сбер кидс')
+        self.assertTrue(any(str(app['id']) == '6443843135' for app in kids))
+        bank = archive_search('сбербанк')
+        self.assertTrue(any(str(app['id']) == '492224193' for app in bank))

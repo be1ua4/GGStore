@@ -10,9 +10,9 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser()
-parser.add_argument('--name', default='GG-IPA')
+parser.add_argument('--name', default='GGStore')
 options = parser.parse_args()
-if options.name not in ('GG-IPA', 'GG-IPA-Test', 'GG-IPA-Private', 'GG-IPA-2FA', 'GG-IPA-2FA-Fix', 'GG-IPA-0.4.2', 'GG-IPA-0.5', 'GG-IPA-0.6', 'GG-IPA-0.7', 'GG-IPA-0.8', 'GG-IPA-0.9', 'GG-IPA-0.10', 'GG-IPA-0.11', 'GG-IPA-0.12', 'GG-IPA-0.13', 'GG-IPA-0.14', 'GG-IPA-0.15', 'GG-IPA-0.16', 'GG-IPA-0.17'):
+if options.name not in ('GGStore', 'GG-IPA', 'GG-IPA-Test', 'GG-IPA-Private', 'GG-IPA-2FA', 'GG-IPA-2FA-Fix', 'GG-IPA-0.4.2', 'GG-IPA-0.5', 'GG-IPA-0.6', 'GG-IPA-0.7', 'GG-IPA-0.8', 'GG-IPA-0.9', 'GG-IPA-0.10', 'GG-IPA-0.11', 'GG-IPA-0.12', 'GG-IPA-0.13', 'GG-IPA-0.14', 'GG-IPA-0.15', 'GG-IPA-0.16', 'GG-IPA-0.17'):
     parser.error('Unsupported build name')
 engine=json.loads((root/'upstream/engine-integrity.json').read_text('utf-8'))
 actual=hashlib.sha256((root/'vendor/bin/gg-ipa-engine.exe').read_bytes()).hexdigest()
@@ -32,8 +32,10 @@ source_hashes={path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes(
 subprocess.run([
     sys.executable, '-m', 'PyInstaller', '--noconfirm',
     '--windowed', '--name', options.name,
+    '--icon', str(root / 'ggapp/assets/ggstore.ico'),
     '--add-binary', f'{root / "vendor/bin/gg-ipa-engine.exe"};vendor/bin',
     '--add-data', f'{root / "upstream/engine-integrity.json"};upstream',
+    '--add-data', f'{root / "ggapp/assets"};ggapp/assets',
     '--add-data', f'{root / "THIRD_PARTY_NOTICES.md"};.',
     '--add-data', f'{root / "SECURITY.md"};.',
     '--add-data', f'{root / "AUTHENTICATION_AUDIT.md"};.',

@@ -1,8 +1,8 @@
 //go:build windows
 
-// GG IPA standalone self-extracting Windows installer.
+// GGStore standalone Windows installer (GUI wizard + silent/CI mode).
 // Verifies the appended ZIP payload by exact size, SHA-256 and BUILD-PROVENANCE.json
-// before swapping into %LOCALAPPDATA%\GG IPA\App (no admin privileges required).
+// before atomically swapping into the target folder (default %LOCALAPPDATA%\GGStore\App).
 package main
 
 import (
@@ -25,11 +25,12 @@ import (
 	"time"
 	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
 var (
-	appVersion    = "0.16"
+	appVersion    = "1.0.0"
 	payloadSize   = "0"
 	payloadSHA256 = ""
 )
@@ -40,15 +41,23 @@ const (
 	maxUnpackedSize = 1 << 30
 )
 
-var (
-	user32      = syscall.NewLazyDLL("user32.dll")
-	messageBoxW = user32.NewProc("MessageBoxW")
-)
+type existingInstall struct {
+	Found            bool
+	IsLegacy         bool
+	InstallDir       string
+	InstalledVersion string
+}
 
-func showError(title, text string) {
-	t, _ := syscall.UTF16PtrFromString(title)
-	m, _ := syscall.UTF16PtrFromString(text)
-	_, _, _ = messageBoxW.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x10)
+type installOptions struct {
+	TargetDir        string
+	CreateDesktop    bool
+	LaunchAfter      bool
+	SkipSystem       bool
+	ProgressCallback func(percent int, status string)
+}
+
+type provenanceFile struct {
+	Files map[string]string `json:"files"`
 }
 
 func randomHex(n int) string {
@@ -57,8 +66,97 @@ func randomHex(n int) string {
 	return hex.EncodeToString(b)
 }
 
-type provenanceFile struct {
-	Files map[string]string `json:"files"`
+func defaultInstallDir() string {
+	localAppData := os.Getenv("LOCALAPPDATA")
+	if localAppData == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			localAppData = filepath.Join(home, "AppData", "Local")
+		}
+	}
+	return filepath.Join(localAppData, "GGStore", "App")
+}
+
+func detectExistingInstall() existingInstall {
+	for _, entry := range []struct {
+		keyName string
+		exeName string
+		legacy  bool
+	}{
+		{`Software\Microsoft\Windows\CurrentVersion\Uninstall\GGStore`, "GGStore.exe", false},
+		{`Software\Microsoft\Windows\CurrentVersion\Uninstall\GG IPA`, "GG-IPA.exe", true},
+	} {
+		k, err := registry.OpenKey(registry.CURRENT_USER, entry.keyName, registry.QUERY_VALUE)
+		if err == nil {
+			loc, _, errLoc := k.GetStringValue("InstallLocation")
+			ver, _, _ := k.GetStringValue("DisplayVersion")
+			k.Close()
+			if errLoc == nil && loc != "" {
+				if st, err := os.Stat(filepath.Join(loc, entry.exeName)); err == nil && !st.IsDir() {
+					return existingInstall{Found: true, IsLegacy: entry.legacy, InstallDir: loc, InstalledVersion: ver}
+				}
+			}
+		}
+	}
+	defDir := defaultInstallDir()
+	if st, err := os.Stat(filepath.Join(defDir, "GGStore.exe")); err == nil && !st.IsDir() {
+		return existingInstall{Found: true, InstallDir: defDir}
+	}
+	return existingInstall{InstallDir: defDir}
+}
+
+func stopRunningApp() {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return
+	}
+	defer windows.CloseHandle(snap)
+
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	pids := map[uint32]bool{}
+	if err := windows.Process32First(snap, &pe); err == nil {
+		for {
+			name := strings.ToLower(windows.UTF16ToString(pe.ExeFile[:]))
+			if name == "ggstore.exe" || name == "gg-ipa.exe" {
+				pids[pe.ProcessID] = true
+			}
+			if err := windows.Process32Next(snap, &pe); err != nil {
+				break
+			}
+		}
+	}
+	if len(pids) == 0 {
+		return
+	}
+	// Request graceful WM_CLOSE first.
+	cb := syscall.NewCallback(func(hwnd uintptr, lparam uintptr) uintptr {
+		var pid uint32
+		_, _, _ = getWindowThreadProcessId.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
+		if pids[pid] {
+			_, _, _ = postMessageW.Call(hwnd, 0x0010 /* WM_CLOSE */, 0, 0)
+		}
+		return 1
+	})
+	_, _, _ = enumWindows.Call(cb, 0)
+
+	deadline := time.Now().Add(3 * time.Second)
+	for pid := range pids {
+		h, err := windows.OpenProcess(windows.SYNCHRONIZE|windows.PROCESS_TERMINATE, false, pid)
+		if err != nil {
+			continue
+		}
+		rem := time.Until(deadline)
+		if rem > 0 {
+			ev, _ := windows.WaitForSingleObject(h, uint32(rem.Milliseconds()))
+			if ev == uint32(windows.WAIT_TIMEOUT) {
+				_ = windows.TerminateProcess(h, 0)
+				_, _ = windows.WaitForSingleObject(h, 2000)
+			}
+		} else {
+			_ = windows.TerminateProcess(h, 0)
+		}
+		_ = windows.CloseHandle(h)
+	}
 }
 
 func fileSHA256(path string) (string, error) {
@@ -74,9 +172,12 @@ func fileSHA256(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func extractVerifiedPayload(exePath string, size int64, expectedSHA256, stagingDir string) error {
+func extractVerifiedPayload(exePath string, size int64, expectedSHA256, stagingDir string, progress func(int, string)) error {
 	if size <= 0 || len(expectedSHA256) != 64 {
 		return errors.New("установщик не содержит встроенный пакет приложения")
+	}
+	if progress != nil {
+		progress(10, "Проверка целостности пакета (SHA-256)…")
 	}
 	f, err := os.Open(exePath)
 	if err != nil {
@@ -116,14 +217,22 @@ func extractVerifiedPayload(exePath string, size int64, expectedSHA256, stagingD
 	if err != nil {
 		return err
 	}
+	if progress != nil {
+		progress(25, "Распаковка файлов приложения…")
+	}
 	var totalUnpacked int64
-	for _, entry := range reader.File {
+	totalEntries := len(reader.File)
+	for idx, entry := range reader.File {
+		if progress != nil && totalEntries > 0 && idx%8 == 0 {
+			pct := 25 + (idx*55)/totalEntries
+			progress(pct, "Распаковка файлов приложения…")
+		}
 		name := entry.Name
 		if strings.HasPrefix(name, "/") || strings.Contains(name, "\\") || strings.Contains(name, ":") || entry.Mode()&os.ModeSymlink != 0 {
 			return errors.New("недопустимая запись в архиве установки")
 		}
 		parts := strings.Split(name, "/")
-		if len(parts) == 0 || parts[0] != "GG-IPA" {
+		if len(parts) == 0 || parts[0] != "GGStore" {
 			return errors.New("неверная структура архива установки")
 		}
 		for _, part := range parts {
@@ -172,9 +281,12 @@ func extractVerifiedPayload(exePath string, size int64, expectedSHA256, stagingD
 			return errors.New("общий размер распаковки превышает допустимый предел")
 		}
 	}
-	exeTarget := filepath.Join(stageAbs, "GG-IPA.exe")
+	if progress != nil {
+		progress(84, "Проверка цифровых хешей файлов…")
+	}
+	exeTarget := filepath.Join(stageAbs, "GGStore.exe")
 	if st, err := os.Stat(exeTarget); err != nil || st.IsDir() {
-		return errors.New("в пакете отсутствует GG-IPA.exe")
+		return errors.New("в пакете отсутствует GGStore.exe")
 	}
 	provRaw, err := os.ReadFile(filepath.Join(stageAbs, "BUILD-PROVENANCE.json"))
 	if err != nil {
@@ -225,7 +337,7 @@ func swapInstallDir(stagingDir, targetDir string) error {
 	if _, err := os.Lstat(targetDir); err == nil {
 		backupDir = targetDir + ".backup-" + randomHex(6)
 		var renameErr error
-		for i := 0; i < 8; i++ {
+		for i := 0; i < 10; i++ {
 			renameErr = os.Rename(targetDir, backupDir)
 			if renameErr == nil {
 				break
@@ -233,7 +345,7 @@ func swapInstallDir(stagingDir, targetDir string) error {
 			time.Sleep(350 * time.Millisecond)
 		}
 		if renameErr != nil {
-			return errors.New("не удалось обновить каталог установки — закройте GG IPA и повторите")
+			return errors.New("не удалось обновить каталог установки — закройте GGStore и повторите")
 		}
 	}
 	if err := os.Rename(stagingDir, targetDir); err != nil {
@@ -253,6 +365,7 @@ func createShortcut(lnkPath, exePath, description string) error {
 		`$s = $w.CreateShortcut($env:GG_LNK); ` +
 		`$s.TargetPath = $env:GG_EXE; ` +
 		`$s.WorkingDirectory = $env:GG_DIR; ` +
+		`$s.IconLocation = $env:GG_EXE + ',0'; ` +
 		`$s.Description = $env:GG_DESC; ` +
 		`$s.Save()`
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script)
@@ -266,30 +379,37 @@ func createShortcut(lnkPath, exePath, description string) error {
 	return cmd.Run()
 }
 
-func createShortcuts(exePath string) {
+func createShortcuts(exePath string, createDesktop bool) {
 	if profile, err := os.UserHomeDir(); err == nil {
 		desktop := filepath.Join(profile, "Desktop")
-		if info, err := os.Stat(desktop); err == nil && info.IsDir() {
-			_ = createShortcut(filepath.Join(desktop, "GG IPA.lnk"), exePath, "GG IPA")
+		_ = os.Remove(filepath.Join(desktop, "GG IPA.lnk"))
+		if createDesktop {
+			if info, err := os.Stat(desktop); err == nil && info.IsDir() {
+				_ = createShortcut(filepath.Join(desktop, "GGStore.lnk"), exePath, "GGStore")
+			}
+		} else {
+			_ = os.Remove(filepath.Join(desktop, "GGStore.lnk"))
 		}
 	}
 	if appData := os.Getenv("APPDATA"); appData != "" {
 		programs := filepath.Join(appData, "Microsoft", "Windows", "Start Menu", "Programs")
+		_ = os.Remove(filepath.Join(programs, "GG IPA.lnk"))
 		if info, err := os.Stat(programs); err == nil && info.IsDir() {
-			_ = createShortcut(filepath.Join(programs, "GG IPA.lnk"), exePath, "GG IPA")
+			_ = createShortcut(filepath.Join(programs, "GGStore.lnk"), exePath, "GGStore")
 		}
 	}
 }
 
 func registerUninstall(exePath, version string) error {
-	key, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\GG IPA`, registry.SET_VALUE)
+	_ = registry.DeleteKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\GG IPA`)
+	key, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\GGStore`, registry.SET_VALUE)
 	if err != nil {
 		return err
 	}
 	defer key.Close()
-	_ = key.SetStringValue("DisplayName", "GG IPA")
+	_ = key.SetStringValue("DisplayName", "GGStore")
 	_ = key.SetStringValue("DisplayVersion", version)
-	_ = key.SetStringValue("Publisher", "GG IPA")
+	_ = key.SetStringValue("Publisher", "GGStore")
 	_ = key.SetStringValue("InstallLocation", filepath.Dir(exePath))
 	_ = key.SetStringValue("DisplayIcon", exePath)
 	_ = key.SetStringValue("UninstallString", fmt.Sprintf(`"%s" --uninstall`, exePath))
@@ -298,77 +418,111 @@ func registerUninstall(exePath, version string) error {
 	return nil
 }
 
-func run() error {
-	silent := flag.Bool("silent", false, "")
-	noLaunch := flag.Bool("no-launch", false, "")
-	skipSystem := flag.Bool("skip-system-integration", false, "")
-	targetFlag := flag.String("target", "", "")
-	flag.Parse()
-	_ = silent
+func launchInstalledApp(exePath string) error {
+	cmd := exec.Command(exePath)
+	cmd.Dir = filepath.Dir(exePath)
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x00000008 | 0x00000200}
+	return cmd.Start()
+}
 
+func performInstall(opts installOptions) (string, error) {
 	size, err := strconv.ParseInt(payloadSize, 10, 64)
 	if err != nil {
-		return errors.New("некорректный размер встроенного пакета")
+		return "", errors.New("некорректный размер встроенного пакета")
 	}
-	localAppData := os.Getenv("LOCALAPPDATA")
-	if localAppData == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return err
-		}
-		localAppData = filepath.Join(home, "AppData", "Local")
-	}
-	targetDir := *targetFlag
+	targetDir := opts.TargetDir
 	if targetDir == "" {
-		targetDir = filepath.Join(localAppData, "GG IPA", "App")
+		targetDir = defaultInstallDir()
 	}
 	targetDir, err = filepath.Abs(targetDir)
 	if err != nil {
-		return err
+		return "", err
 	}
 	exePath, err := os.Executable()
 	if err != nil {
-		return err
+		return "", err
 	}
 	if err := os.MkdirAll(filepath.Dir(targetDir), 0755); err != nil {
-		return err
+		return "", err
 	}
 	stagingDir := filepath.Join(filepath.Dir(targetDir), ".install-staging-"+randomHex(6))
 	defer os.RemoveAll(stagingDir)
 
-	if err := extractVerifiedPayload(exePath, size, payloadSHA256, stagingDir); err != nil {
-		return err
+	if err := extractVerifiedPayload(exePath, size, payloadSHA256, stagingDir, opts.ProgressCallback); err != nil {
+		return "", err
+	}
+	if opts.ProgressCallback != nil {
+		opts.ProgressCallback(90, "Закрытие запущенной копии GGStore…")
+	}
+	stopRunningApp()
+	if opts.ProgressCallback != nil {
+		opts.ProgressCallback(94, "Установка файлов и создание ярлыков…")
 	}
 	if err := swapInstallDir(stagingDir, targetDir); err != nil {
-		return err
+		return "", err
 	}
-	installedExe := filepath.Join(targetDir, "GG-IPA.exe")
-	if !*skipSystem {
-		createShortcuts(installedExe)
+	installedExe := filepath.Join(targetDir, "GGStore.exe")
+	if !opts.SkipSystem {
+		createShortcuts(installedExe, opts.CreateDesktop)
 		_ = registerUninstall(installedExe, appVersion)
 	}
-	if !*noLaunch {
-		cmd := exec.Command(installedExe)
-		cmd.Dir = targetDir
-		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x00000008 | 0x00000200}
-		if err := cmd.Start(); err != nil {
-			return fmt.Errorf("приложение установлено, но не удалось запустить GG-IPA.exe: %w", err)
+	if opts.LaunchAfter {
+		if err := launchInstalledApp(installedExe); err != nil {
+			return installedExe, fmt.Errorf("приложение установлено, но не удалось запустить GGStore.exe: %w", err)
+		}
+	}
+	if opts.ProgressCallback != nil {
+		opts.ProgressCallback(100, "Готово!")
+	}
+	return installedExe, nil
+}
+
+func performUninstallExisting(existing existingInstall) error {
+	stopRunningApp()
+	if profile, err := os.UserHomeDir(); err == nil {
+		desktop := filepath.Join(profile, "Desktop")
+		_ = os.Remove(filepath.Join(desktop, "GGStore.lnk"))
+		_ = os.Remove(filepath.Join(desktop, "GG IPA.lnk"))
+	}
+	if appData := os.Getenv("APPDATA"); appData != "" {
+		programs := filepath.Join(appData, "Microsoft", "Windows", "Start Menu", "Programs")
+		_ = os.Remove(filepath.Join(programs, "GGStore.lnk"))
+		_ = os.Remove(filepath.Join(programs, "GG IPA.lnk"))
+	}
+	_ = registry.DeleteKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\GGStore`)
+	_ = registry.DeleteKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\GG IPA`)
+	if existing.InstallDir != "" {
+		if st, err := os.Stat(filepath.Join(existing.InstallDir, "BUILD-PROVENANCE.json")); err == nil && !st.IsDir() {
+			if err := os.RemoveAll(existing.InstallDir); err != nil {
+				return fmt.Errorf("не удалось удалить папку %s: %w", existing.InstallDir, err)
+			}
 		}
 	}
 	return nil
 }
 
 func main() {
-	isSilent := false
-	for _, arg := range os.Args[1:] {
-		if arg == "--silent" {
-			isSilent = true
+	silent := flag.Bool("silent", false, "")
+	noLaunch := flag.Bool("no-launch", false, "")
+	skipSystem := flag.Bool("skip-system-integration", false, "")
+	targetFlag := flag.String("target", "", "")
+	flag.Parse()
+
+	if *silent {
+		_, err := performInstall(installOptions{
+			TargetDir:     *targetFlag,
+			CreateDesktop: true,
+			LaunchAfter:   !*noLaunch,
+			SkipSystem:    *skipSystem,
+		})
+		if err != nil {
+			os.Exit(1)
 		}
+		return
 	}
-	if err := run(); err != nil {
-		if !isSilent {
-			showError("Установка GG IPA", "Не удалось установить GG IPA:\n\n"+err.Error())
-		}
+
+	if err := runWizard(*targetFlag, !*noLaunch, *skipSystem); err != nil {
+		showError("Установка GGStore", "Не удалось завершить операцию:\n\n"+err.Error())
 		os.Exit(1)
 	}
 }

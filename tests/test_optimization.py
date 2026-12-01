@@ -18,3 +18,19 @@ class OptimizationTests(unittest.TestCase):
             loader.load([{'id':3,'bundleID':'c'}],'us')
             self.assertGreater(loader.generation,generation)
         loader.clear()
+
+    def test_icon_lookup_queues_us_fallback_for_missing_ru_ids(self):
+        app=QApplication.instance() or QApplication([])
+        loader=IconLoader()
+        urls=[]
+        def fake_request(url,callback,limit):
+            urls.append(url)
+            if 'country=ru' in url:
+                callback(b'{"results": []}')
+        with patch.object(loader,'request',side_effect=fake_request):
+            loader.load([{'id':6504287215,'bundleID':'su.ffg.happ'}],'ru')
+            if loader.lookups:
+                loader.lookup_next()
+        self.assertTrue(any('country=ru' in u for u in urls))
+        self.assertTrue(any('country=us' in u for u in urls))
+        loader.clear()

@@ -12,8 +12,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 DEFAULT_TARGETS = [
     root / 'vendor/bin/gg-ipa-engine.exe',
-    root / 'dist/GG-IPA/GG-IPA.exe',
-    root / 'dist/GG-IPA-Setup.exe',
+    root / 'dist/GGStore/GGStore.exe',
+    root / 'dist/GGStore-Setup.exe',
 ]
 
 

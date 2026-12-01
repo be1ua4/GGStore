@@ -1,29 +1,27 @@
-# GG IPA 0.17
+# GGStore 1.0.0
 
 Приложения из вашего Apple Account — снова на iPhone. Предварительная Windows
 версия; не продукт Apple. Независимый сторонний аудит не проводился.
 
 ## Быстрая установка (Windows 10/11 x64)
 
-1. Скачайте и запустите установщик **[`GG-IPA-Setup.exe`](https://github.com/be1ua4/ggapp/releases/latest/download/GG-IPA-Setup.exe)**
-   (устанавливается в `%LOCALAPPDATA%\GG IPA\App` без прав администратора, создаёт ярлык на рабочем столе и в меню «Пуск», сразу запускает приложение).
-2. Или скачайте портативный архив [`GG-IPA-0.17-windows-x64.zip`](https://github.com/be1ua4/ggapp/releases/latest) на странице релизов и распакуйте всю папку.
-3. Для обновления уже установленной программы откройте в окне **«··· → Обновить GG IPA»** — приложение проверит Ed25519-подпись метаданных, скачает релиз с GitHub, проверит SHA-256 и `BUILD-PROVENANCE.json`, обновит файлы с сохранением вашей сессии и библиотеки и перезапустится.
+1. Скачайте и запустите установщик **[`GGStore-Setup.exe`](https://github.com/be1ua4/GGStore/releases/latest/download/GGStore-Setup.exe)**
+   (мастер установки в стиле Apple с выбором папки — по умолчанию `%LOCALAPPDATA%\GG IPA\App` без прав администратора, автоопределением свежего установления / переустановки / обновления / удаления, автоматическим закрытием запущенного приложения, созданием ярлыков на рабочем столе и в меню «Пуск», а также понятным удалением через «Параметры Windows → Приложения» с выбором, сохранять ли сессию и кэш IPA).
+2. Или скачайте портативный архив [`GGStore-1.0.0-windows-x64.zip`](https://github.com/be1ua4/GGStore/releases/latest) на странице релизов и распакуйте всю папку.
+3. Для обновления уже установленной программы откройте в окне **«··· → Обновить GGStore»** — приложение проверит Ed25519-подпись метаданных, скачает релиз с GitHub, проверит SHA-256 и `BUILD-PROVENANCE.json`, обновит файлы с сохранением вашей сессии и библиотеки и перезапустится.
 
 ## Запуск
 
-В 0.17 проведено внутреннее ревью нативных PE-зависимостей ([NATIVE_SECURITY_REVIEW.md](NATIVE_SECURITY_REVIEW.md)),
-исключены неиспользуемые транзитивные пакеты (`PIL`, `jedi`, `parso`, `IPython`, `setuptools`),
-включён режим `ConPTY` по умолчанию, добавлена проверка `os.Lstat` для кэша нативного рантайма
-и подготовлен конвейер подписи Windows Authenticode ([tools/sign_authenticode.py](tools/sign_authenticode.py),
-workflow для SignPath.io в `.github/workflows/release-build.yml`).
+В 1.0.0 проект переименован в **GGStore** (`be1ua4/GGStore`):
 
-В 0.16 добавлены установщик `GG-IPA-Setup.exe` и обновление прямо из приложения через
-GitHub Releases. Аудит исходников 0.15: [SOURCE_AUDIT_015.md](SOURCE_AUDIT_015.md).
-Для массового распространения без предупреждений SmartScreen остаётся внешняя
-подпись Windows Authenticode-сертификатом (SignPath.io / Certum / Trusted Signing).
+- Установлена фирменная иконка приложения (`GGStore.exe`, `GGStore-Setup.exe`, верхняя панель и приветственный экран).
+- Интерфейс обновлён в едином тёмном стиле Apple с упрощённой панелью приветствия и встроенным локальным входом в Apple Account (Email + пароль + 2FA) прямо на старте.
+- Улучшена чёткость иконок (`@2x` HiDPI 80x80) с загрузкой до входа и автоматическим резервным поиском в витрине US для приложений, удалённых из локального App Store.
+- Улучшен поиск в **App Store / Архиве**: добавлен выбор региона витрины (`Авто`, `ru`, `us`, `kz`, `tr`), автоматический fallback на витрину `us` и прямой поиск по ссылке/ID App Store (включая архивные карточки вроде «СберKids» `6443843135`, «СберБанк Онлайн» `492224193`, Happ, MAX, «Альфото»).
+- Продолжено внутреннее ревью нативных PE-зависимостей ([NATIVE_SECURITY_REVIEW.md](NATIVE_SECURITY_REVIEW.md)), исключены неиспользуемые транзитивные пакеты (`PIL`, `jedi`, `parso`, `IPython`, `setuptools`), включён `ConPTY` по умолчанию, сохранена проверка `os.Lstat` и конвейер подписи Windows Authenticode ([tools/sign_authenticode.py](tools/sign_authenticode.py), `.github/workflows/release-build.yml`).
+- Для массового распространения без предупреждений SmartScreen по-прежнему нужна внешняя подпись Windows Authenticode-сертификатом (SignPath.io / Certum / Trusted Signing).
 
-Happ, «Онлайн», «Альфото» и оригинальный MAX сразу находятся в общем списке
+Happ, «Онлайн», «Альфото», «СберKids», «СберБанк Онлайн» и оригинальный MAX сразу находятся в общем списке
  со звёздочкой, вверху, даже до входа. Если приложение уже есть в покупках или
 на iPhone, отмечается существующая строка, без дубля. До проверки Apple статус
 карточки — «Доступ не проверен»: избранное не обозначает наличие покупки.
@@ -34,7 +32,7 @@ Happ, «Онлайн», «Альфото» и оригинальный MAX ср�
 обновление и поиск новых приложений. Сортировка доступна в меню «···».
 В подсказке счётчика отдельно указано число покупок, полученных от Apple.
 
-При ручной сборке из исходников откройте `dist/GG-IPA/GG-IPA.exe`. Сохраняйте всю папку сборки.
+При ручной сборке из исходников откройте `dist/GGStore/GGStore.exe`. Сохраняйте всю папку сборки.
 
 1. Войдите в Apple Account, которым раньше скачивали приложения. Email и пароль
    вводятся в одном локальном окне; затем при необходимости подтверждается 2FA.
@@ -165,10 +163,10 @@ IPA остаются в приватном локальном кэше `%LOCALAP
 ./.build-venv/Scripts/python tools/run_tests.py
 ./.build-venv/Scripts/python tools/build_engine.py
 ./.build-venv/Scripts/python tools/check_advisories.py
-./.build-venv/Scripts/python tools/build.py --name GG-IPA
-./.build-venv/Scripts/python tools/verify_frozen_07.py 0.17
+./.build-venv/Scripts/python tools/build.py --name GGStore
+./.build-venv/Scripts/python tools/verify_frozen_07.py 1.0.0
 ./.build-venv/Scripts/python tools/package_release.py
-./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GG-IPA-0.17-windows-x64.zip
+./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GGStore-1.0.0-windows-x64.zip
 ./.build-venv/Scripts/python tools/build_installer.py
 ./.build-venv/Scripts/python tools/audit_native_binaries.py
 ```

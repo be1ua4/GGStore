@@ -31,9 +31,9 @@ def _github_token() -> str:
 def main():
     tag = f'v{VERSION}'
     assets = [
-        root / 'dist' / 'GG-IPA-Setup.exe',
-        root / 'dist' / f'GG-IPA-{VERSION}-windows-x64.zip',
-        root / 'dist' / 'gg-ipa-update.json',
+        root / 'dist' / 'GGStore-Setup.exe',
+        root / 'dist' / f'GGStore-{VERSION}-windows-x64.zip',
+        root / 'dist' / 'ggstore-update.json',
     ]
     for path in assets:
         if not path.is_file():
@@ -59,13 +59,12 @@ def main():
             json={
                 'tag_name': tag,
                 'target_commitish': 'main',
-                'name': f'GG IPA {VERSION}',
+                'name': f'GGStore {VERSION}',
                 'body': (
-                    f'### Установка (Windows 10/11 x64)\n\n'
-                    f'- **Установщик (рекомендуется):** `GG-IPA-Setup.exe` — установка без прав администратора, '
-                    f'ярлыки на рабочем столе и в меню «Пуск», обновление прямо из приложения.\n'
-                    f'- **Портативная версия:** `GG-IPA-{VERSION}-windows-x64.zip`.\n'
-                    f'- Подписанные метаданные обновления: `gg-ipa-update.json` (Ed25519).\n'
+                    f'### Установка GGStore {VERSION} (Windows 10/11 x64)\n\n'
+                    f'- **Установщик (рекомендуется):** `GGStore-Setup.exe` — выбор папки, автообновление существующей установки, ярлыки и чистый деинсталлятор.\n'
+                    f'- **Портативная версия:** `GGStore-{VERSION}-windows-x64.zip`.\n'
+                    f'- Подписанные метаданные обновления: `ggstore-update.json` (Ed25519).\n'
                 ),
                 'draft': False,
                 'prerelease': False,

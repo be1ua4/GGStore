@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T15:19:47.635134+00:00",
+  "checked_at_utc": "2026-12-01T15:40:06.359605+00:00",
   "binary_sha256": "362d557adf129cd9c5f792ac00568bf2dd4fc305a434552ddf4ff31df11752df",
   "scope": "Installed Python environment and build metadata of the pinned Windows binary; no reachability or malware assessment",
   "go_build": {

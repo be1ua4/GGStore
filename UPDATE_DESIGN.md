@@ -1,34 +1,37 @@
-# Обновления GG IPA через GitHub Releases
+# Обновления GGStore через GitHub Releases
 
-## Что реализовано в 0.16
+## Что реализовано в 1.0.0 (и 0.16+)
 
-В 0.16 поверх проверки Ed25519-метаданных добавлено полное внутрипрограммное обновление
-из GitHub Releases (`be1ua4/ggapp`):
+Поверх проверки Ed25519-метаданных работает полное внутрипрограммное обновление
+и установка из GitHub Releases (`be1ua4/GGStore`):
 
 1. **Проверка релиза (`UpdateChecker`)**: запрашивает `/releases/latest`, проверяет
-   `gg-ipa-update.json` (Ed25519-подпись над исходным payload, `schema`, `app`,
+   `ggstore-update.json` (Ed25519-подпись над исходным payload, `schema`, `app`,
    `repository`, `platform`, `version`, срок действия ≤ 31 дня, отсутствие дублей JSON)
-   и ссылку на архив `GG-IPA-<version>-windows-x64.zip`. Для анонимных клиентов
-   репозиторий `be1ua4/ggapp` должен быть **Public** на GitHub.
+   и ссылку на архив `GGStore-<version>-windows-x64.zip`. Для анонимных клиентов
+   репозиторий `be1ua4/GGStore` должен быть **Public** на GitHub.
 2. **Скачивание и проверка (`UpdateDownloader` + `safe_extract_update`)**: отдельный Qt-клиент
    без cookies/токенов скачивает ZIP только по HTTPS с `github.com` /
    `release-assets.githubusercontent.com` / `objects.githubusercontent.com` (≤ 3 перенаправлений),
    стримит байты в `%LOCALAPPDATA%\GG IPA\Updates\staging-*\package.zip.partial`,
    сверяет точный размер, SHA-256 архива, безопасность путей ZIP (запрет `..`, симлинков,
    бомб распаковки) и SHA-256 каждого файла по `BUILD-PROVENANCE.json`.
-3. **Атомарная замена и откат (`apply_staged_update`)**: распакованный `GG-IPA.exe`
+3. **Атомарная замена и откат (`apply_staged_update`)**: распакованный `GGStore.exe`
    запускается с `--apply-update`, дожидается завершения старого процесса, переносит старую
-   папку `%LOCALAPPDATA%\GG IPA\App` в временный `.backup-*`, копирует новую версию,
-   перезапускает приложение и удаляет временные файлы. При ошибке копирования старая
-   папка автоматически восстанавливается. Папки `Session`, `DeviceHistory`, `Library`
-   и `Runtime` лежат рядом и не затрагиваются.
-4. **Простой установщик (`GG-IPA-Setup.exe`)**: нативный Windows GUI-установщик на Go
-   (`backend/ipatool/cmd/gg-setup`) со встроенным ZIP-пакетом, проверкой SHA-256 и
-   `BUILD-PROVENANCE.json`, установкой в `%LOCALAPPDATA%\GG IPA\App`, ярлыками на
-   рабочий стол / в меню «Пуск» и записью удаления в `HKCU\...\Uninstall\GG IPA`.
+   папку `%LOCALAPPDATA%\GG IPA\App` (или выбранную папку установки) во временный `.backup-*`,
+   копирует новую версию, перезапускает приложение и удаляет временные файлы. При ошибке
+   копирования старая папка автоматически восстанавливается. Папки `Session`, `DeviceHistory`,
+   `Library` и `Runtime` лежат в `%LOCALAPPDATA%\GG IPA` и сохраняются.
+4. **Мастер установки (`GGStore-Setup.exe`) и удаления (`GGStore.exe --uninstall`)**:
+   нативный Windows GUI-установщик на Go (`backend/ipatool/cmd/gg-setup`) со встроенным ZIP-пакетом,
+   выбором папки установки, автоопределением уже установленной версии (предлагает обновить,
+   переустановить или удалить), автоматическим закрытием запущенного процесса, проверкой SHA-256 и
+   `BUILD-PROVENANCE.json`, ярлыками на рабочий стол / в меню «Пуск», очисткой устаревших ярлыков
+   `GG IPA` и записью удаления в `HKCU\...\Uninstall\GGStore`. Удаление через Qt-окно
+   предлагает сохранить сессию Apple и кэш IPA или удалить данные полностью.
 
 Ограничения:
-- Бинарные файлы (`GG-IPA.exe`, `GG-IPA-Setup.exe`) пока не подписаны Windows
+- Бинарные файлы (`GGStore.exe`, `GGStore-Setup.exe`) пока не подписаны Windows
   Authenticode-сертификатом, поэтому SmartScreen может запрашивать подтверждение запуска.
 - Для автоматического фонового обновления без нажатия кнопки пользователем по-прежнему
   предпочтительна будущая миграция на подписанный MSIX + App Installer.

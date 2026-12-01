@@ -36,8 +36,8 @@ class UpdateTests(unittest.TestCase):
         private=Ed25519PrivateKey.generate() # Ephemeral test key, never the release key.
         public=private.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
         now=datetime(2026,12,1,tzinfo=timezone.utc)
-        data={'schema':1,'app':'gg-ipa','repository':updates.UPDATE_REPOSITORY,'platform':'windows-x64',
-              'version':'0.16','filename':'GG-IPA-0.16-windows-x64.zip','size':20,'sha256':'a'*64,
+        data={'schema':1,'app':'ggstore','repository':updates.UPDATE_REPOSITORY,'platform':'windows-x64',
+              'version':'1.1.0','filename':'GGStore-1.1.0-windows-x64.zip','size':20,'sha256':'a'*64,
               'issued_at':now.isoformat(),'expires_at':(now+timedelta(days=30)).isoformat()}
         data.update(changes)
         payload=json.dumps(data).encode()
@@ -45,12 +45,12 @@ class UpdateTests(unittest.TestCase):
         return body,public,now
     def test_signed_metadata_matches_repo_platform_tag_and_version(self):
         body,key,now=self.fixture()
-        result=updates.verify_manifest(body,key,current='0.15',expected='0.16',now=now)
-        self.assertEqual(result['version'],'0.16')
+        result=updates.verify_manifest(body,key,current='1.0.0',expected='1.1.0',now=now)
+        self.assertEqual(result['version'],'1.1.0')
         with self.assertRaises(ValueError):
-            updates.verify_manifest(body,key,current='0.17',now=now)
+            updates.verify_manifest(body,key,current='1.2.0',now=now)
         with self.assertRaises(ValueError):
-            updates.verify_manifest(body,key,expected='0.18',now=now)
+            updates.verify_manifest(body,key,expected='1.3.0',now=now)
     def test_tampering_wrong_key_expiry_and_foreign_payload_rejected(self):
         body,key,now=self.fixture()
         envelope=json.loads(body)
@@ -71,11 +71,11 @@ class UpdateTests(unittest.TestCase):
     def test_version_and_manifest_redirect_allowlist(self):
         for value in ('0.15-beta','01.1','1.-2','1.2.exe','1.٢'):
             with self.assertRaises(ValueError): updates.version_tuple(value)
-        self.assertTrue(updates.allowed_manifest_url('https://release-assets.githubusercontent.com/a?signature=synthetic','0.16'))
+        self.assertTrue(updates.allowed_manifest_url('https://release-assets.githubusercontent.com/a?signature=synthetic','1.1.0'))
         for value in ('http://release-assets.githubusercontent.com/a','https://github.com.evil.invalid/a',
-                      'https://user:pass@github.com/be1ua4/ggapp/releases/download/v0.16/gg-ipa-update.json',
-                      'https://github.com/attacker/ggapp/releases/download/v0.16/gg-ipa-update.json'):
-            self.assertFalse(updates.allowed_manifest_url(value,'0.16'))
+                      'https://user:pass@github.com/be1ua4/GGStore/releases/download/v1.1.0/ggstore-update.json',
+                      'https://github.com/attacker/GGStore/releases/download/v1.1.0/ggstore-update.json'):
+            self.assertFalse(updates.allowed_manifest_url(value,'1.1.0'))
     def test_close_cancels_stalled_request_without_waiting(self):
         dialog=UpdateDialog(None)
         reply=StalledReply()
@@ -95,53 +95,53 @@ class UpdateTests(unittest.TestCase):
         errors=[]
         checker.failed.connect(errors.append)
         with patch.object(checker,'request') as request:
-            checker.release_loaded(json.dumps({'draft':False,'prerelease':False,'tag_name':'v0.16','assets':[]}).encode())
+            checker.release_loaded(json.dumps({'draft':False,'prerelease':False,'tag_name':'v1.1.0','assets':[]}).encode())
             request.assert_not_called()
         self.assertTrue(errors)
 
     def test_archive_url_allowlist(self):
-        name='GG-IPA-0.16-windows-x64.zip'
-        self.assertTrue(updates.allowed_archive_url(f'https://github.com/be1ua4/ggapp/releases/download/v0.16/{name}','0.16',name))
-        self.assertTrue(updates.allowed_archive_url('https://objects.githubusercontent.com/pkg?sig=1','0.16',name))
-        for bad in (f'http://github.com/be1ua4/ggapp/releases/download/v0.16/{name}',
-                    f'https://github.com/attacker/ggapp/releases/download/v0.16/{name}',
-                    'https://github.com/be1ua4/ggapp/releases/download/v0.16/other.zip',
+        name='GGStore-1.1.0-windows-x64.zip'
+        self.assertTrue(updates.allowed_archive_url(f'https://github.com/be1ua4/GGStore/releases/download/v1.1.0/{name}','1.1.0',name))
+        self.assertTrue(updates.allowed_archive_url('https://objects.githubusercontent.com/pkg?sig=1','1.1.0',name))
+        for bad in (f'http://github.com/be1ua4/GGStore/releases/download/v1.1.0/{name}',
+                    f'https://github.com/attacker/GGStore/releases/download/v1.1.0/{name}',
+                    'https://github.com/be1ua4/GGStore/releases/download/v1.1.0/other.zip',
                     'https://user:pass@objects.githubusercontent.com/pkg'):
-            self.assertFalse(updates.allowed_archive_url(bad,'0.16',name))
+            self.assertFalse(updates.allowed_archive_url(bad,'1.1.0',name))
 
     def test_safe_extract_update_verifies_hash_provenance_and_paths(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
             exe_bytes=b'MZ-synthetic-exe'
-            prov={'files':{'GG-IPA.exe':hashlib.sha256(exe_bytes).hexdigest()}}
+            prov={'files':{'GGStore.exe':hashlib.sha256(exe_bytes).hexdigest()}}
             prov_bytes=json.dumps(prov).encode()
             archive=root/'update.zip'
             with zipfile.ZipFile(archive,'w') as zf:
-                zf.writestr('GG-IPA/GG-IPA.exe',exe_bytes)
-                zf.writestr('GG-IPA/BUILD-PROVENANCE.json',prov_bytes)
+                zf.writestr('GGStore/GGStore.exe',exe_bytes)
+                zf.writestr('GGStore/BUILD-PROVENANCE.json',prov_bytes)
             digest=hashlib.sha256(archive.read_bytes()).hexdigest()
             size=archive.stat().st_size
             extracted=updates.safe_extract_update(archive,root/'ok',digest,size)
-            self.assertEqual((extracted/'GG-IPA.exe').read_bytes(),exe_bytes)
+            self.assertEqual((extracted/'GGStore.exe').read_bytes(),exe_bytes)
             with self.assertRaises(ValueError):
                 updates.safe_extract_update(archive,root/'bad-hash','0'*64,size)
             bad_zip=root/'evil.zip'
             with zipfile.ZipFile(bad_zip,'w') as zf:
-                info=zipfile.ZipInfo('GG-IPA/../evil.exe')
+                info=zipfile.ZipInfo('GGStore/../evil.exe')
                 zf.writestr(info,b'bad')
             with self.assertRaises(ValueError):
                 updates.safe_extract_update(bad_zip,root/'bad-zip',hashlib.sha256(bad_zip.read_bytes()).hexdigest(),bad_zip.stat().st_size)
             sym_zip=root/'sym.zip'
             with zipfile.ZipFile(sym_zip,'w') as zf:
-                info=zipfile.ZipInfo('GG-IPA/GG-IPA.exe')
+                info=zipfile.ZipInfo('GGStore/GGStore.exe')
                 info.external_attr=(stat.S_IFLNK|0o777)<<16
                 zf.writestr(info,b'target')
             with self.assertRaises(ValueError):
                 updates.safe_extract_update(sym_zip,root/'bad-sym',hashlib.sha256(sym_zip.read_bytes()).hexdigest(),sym_zip.stat().st_size)
             tamper_zip=root/'tamper.zip'
             with zipfile.ZipFile(tamper_zip,'w') as zf:
-                zf.writestr('GG-IPA/GG-IPA.exe',b'tampered')
-                zf.writestr('GG-IPA/BUILD-PROVENANCE.json',prov_bytes)
+                zf.writestr('GGStore/GGStore.exe',b'tampered')
+                zf.writestr('GGStore/BUILD-PROVENANCE.json',prov_bytes)
             with self.assertRaises(ValueError):
                 updates.safe_extract_update(tamper_zip,root/'bad-prov',hashlib.sha256(tamper_zip.read_bytes()).hexdigest(),tamper_zip.stat().st_size)
 
@@ -149,19 +149,19 @@ class UpdateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
             with patch.dict(os.environ,{'LOCALAPPDATA':str(root)}):
-                app_dir=root/'GG IPA'/'App'
+                app_dir=root/'GGStore'/'App'
                 session_dir=root/'GG IPA'/'Session'
                 staging=root/'GG IPA'/'Updates'/'staging-test'/'payload'
                 app_dir.mkdir(parents=True)
                 session_dir.mkdir(parents=True)
                 staging.mkdir(parents=True)
-                (app_dir/'GG-IPA.exe').write_bytes(b'old-exe')
+                (app_dir/'GGStore.exe').write_bytes(b'old-exe')
                 (session_dir/'session.dpapi').write_bytes(b'dpapi-data')
-                (staging/'GG-IPA.exe').write_bytes(b'new-exe')
+                (staging/'GGStore.exe').write_bytes(b'new-exe')
                 updates.apply_staged_update(0,app_dir,staging,launch=False)
-                self.assertEqual((app_dir/'GG-IPA.exe').read_bytes(),b'new-exe')
+                self.assertEqual((app_dir/'GGStore.exe').read_bytes(),b'new-exe')
                 self.assertEqual((session_dir/'session.dpapi').read_bytes(),b'dpapi-data')
                 with patch.object(updates.shutil,'copytree',side_effect=OSError('disk full')):
                     with self.assertRaises(OSError):
                         updates.apply_staged_update(0,app_dir,staging,launch=False)
-                self.assertEqual((app_dir/'GG-IPA.exe').read_bytes(),b'new-exe')
+                self.assertEqual((app_dir/'GGStore.exe').read_bytes(),b'new-exe')

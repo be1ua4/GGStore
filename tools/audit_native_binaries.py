@@ -39,12 +39,12 @@ def inspect_binary(path: Path, scope: str) -> dict:
 
 def main():
     targets = []
-    dist_dir = root / 'dist' / 'GG-IPA'
+    dist_dir = root / 'dist' / 'GGStore'
     if dist_dir.is_dir():
         for p in sorted(dist_dir.rglob('*')):
             if p.is_file() and p.suffix.lower() in EXTENSIONS:
                 targets.append((p, 'dist'))
-    setup_exe = root / 'dist' / 'GG-IPA-Setup.exe'
+    setup_exe = root / 'dist' / 'GGStore-Setup.exe'
     if setup_exe.is_file():
         targets.append((setup_exe, 'installer'))
     runtime_dir = root / 'toolchains' / 'native-audit-profile'

@@ -90,3 +90,13 @@ class SearchCancelTests(unittest.TestCase):
             {'trackId':43,'price':True},{'trackId':0,'price':0}]}))
         self.assertEqual(len(apps),2)
         self.assertTrue(all(not app['priceKnown'] for app in apps))
+
+    def test_direct_app_store_link_uses_lookup_endpoint(self):
+        client=PublicSearch()
+        url,is_lookup=client._build_url('https://apps.apple.com/ru/app/kids/id6443843135','ru')
+        self.assertTrue(is_lookup)
+        self.assertIn('/lookup?',url)
+        self.assertIn('id=6443843135',url)
+        url2,is_lookup2=client._build_url('Telegram','ru')
+        self.assertFalse(is_lookup2)
+        self.assertIn('/search?',url2)

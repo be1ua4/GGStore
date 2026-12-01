@@ -25,6 +25,10 @@ ARCHIVE = [
      'publisherLabel':'Приложение Альфа-Банка','source':'https://t.me/AlfaBank/3480'},
     {'id':'6739530834','name':'MAX: общение, звонки, сервисы','aliases':'макс мах max мессенджер messenger',
      'seller':'MAX LLC','source':'https://applecensorship.com/app-store-monitor/app/6739530834'},
+    {'id':'6443843135','name':'СберKids (Kids — копи и обучайся)','aliases':'сбер кидс сберкидс sberkids kids детский сбер банк',
+     'publisherLabel':'СберKids (архив App Store)','source':'https://apps.apple.com/ru/app/kids-копи-и-обучайся/id6443843135'},
+    {'id':'492224193','name':'СберБанк Онлайн (классический)','aliases':'сбер сбербанк онлайн sberbank online банк',
+     'publisherLabel':'СберБанк (архив App Store)','source':'https://apps.apple.com/ru/app/id492224193'},
 ]
 
 FAVORITES = (('6504287215','Happ'),('6742457200','Онлайн'),

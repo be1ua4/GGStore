@@ -35,7 +35,7 @@ if args.action=='init-key':
     print('Local encrypted signing key created. Public verification key pinned in release.py. No upload performed.')
 else:
     archive=args.archive
-    expected=f'GG-IPA-{release.VERSION}-windows-x64.zip'
+    expected=f'GGStore-{release.VERSION}-windows-x64.zip'
     if not archive or archive.is_symlink() or archive.name!=expected or not 0<archive.stat().st_size<=1024**3:
         raise SystemExit('Expected bounded release ZIP with the current version in its name.')
     if keyfile.is_symlink():
@@ -47,12 +47,12 @@ else:
     with archive.open('rb') as stream:
         digest=hashlib.file_digest(stream,'sha256').hexdigest()
     now=datetime.now(timezone.utc)
-    data={'schema':1,'app':'gg-ipa','repository':release.UPDATE_REPOSITORY,'platform':'windows-x64',
+    data={'schema':1,'app':'ggstore','repository':release.UPDATE_REPOSITORY,'platform':'windows-x64',
           'version':release.VERSION,'filename':archive.name,'size':archive.stat().st_size,'sha256':digest,
           'issued_at':now.isoformat(),'expires_at':(now+timedelta(days=30)).isoformat()}
     payload=json.dumps(data,sort_keys=True,separators=(',',':')).encode('utf-8')
     envelope={'payload':base64.b64encode(payload).decode('ascii'),
               'signature':base64.b64encode(key.sign(payload)).decode('ascii')}
-    target=archive.parent/'gg-ipa-update.json'
+    target=archive.parent/'ggstore-update.json'
     target.write_text(json.dumps(envelope,indent=2),encoding='utf-8')
     print('Signed update metadata created beside the ZIP. No upload performed.')

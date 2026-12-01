@@ -131,36 +131,50 @@ def _apply_update_cli():
     except Exception as error:
         if os.name == 'nt':
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, str(error), 'Обновление GG IPA', 0x10)
+            ctypes.windll.user32.MessageBoxW(None, str(error), 'Обновление GGStore', 0x10)
         raise SystemExit(1)
 
 
 def _uninstall_cli():
-    import ctypes
+    import shutil
     import subprocess
     import winreg
     from pathlib import Path
     silent = '--silent' in sys.argv
-    if not silent and os.name == 'nt':
-        choice = ctypes.windll.user32.MessageBoxW(
-            None,
-            'Удалить программу GG IPA?\n\nСохранённая сессия Apple Account и локальная библиотека в %LOCALAPPDATA%\\GG IPA останутся нетронутыми.',
-            'Удаление GG IPA',
-            0x04 | 0x20,
-        )
-        if choice != 6:  # IDYES
-            return
-    desktop = Path.home() / 'Desktop' / 'GG IPA.lnk'
-    start_menu = Path(os.environ.get('APPDATA', str(Path.home()))) / 'Microsoft' / 'Windows' / 'Start Menu' / 'Programs' / 'GG IPA.lnk'
-    for shortcut in (desktop, start_menu):
-        shortcut.unlink(missing_ok=True)
-    try:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Windows\CurrentVersion\Uninstall\GG IPA')
-    except OSError:
-        pass
+    remove_user_data = '--wipe-data' in sys.argv
     app_dir = Path(sys.executable).resolve().parent
-    expected_dir = (Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'GG IPA' / 'App').resolve()
-    if getattr(sys, 'frozen', False) and app_dir == expected_dir:
+    if not silent:
+        from PySide6.QtGui import QFont
+        from PySide6.QtWidgets import QApplication
+        from ggapp.gui import STYLE, UninstallDialog, brand_icon, dispose_application
+        qt_app = QApplication(sys.argv)
+        qt_app.setStyle('Fusion')
+        qt_app.setFont(QFont('Segoe UI', 10))
+        qt_app.setWindowIcon(brand_icon())
+        qt_app.setStyleSheet(STYLE)
+        dialog = UninstallDialog(app_dir)
+        accepted = dialog.exec()
+        remove_user_data = dialog.remove_user_data
+        dispose_application(qt_app)
+        if not accepted:
+            return
+    desktop = Path.home() / 'Desktop'
+    start_menu = Path(os.environ.get('APPDATA', str(Path.home()))) / 'Microsoft' / 'Windows' / 'Start Menu' / 'Programs'
+    for name in ('GGStore.lnk', 'GG IPA.lnk'):
+        (desktop / name).unlink(missing_ok=True)
+        (start_menu / name).unlink(missing_ok=True)
+    for key_name in ('GGStore', 'GG IPA'):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, rf'Software\Microsoft\Windows\CurrentVersion\Uninstall\{key_name}')
+        except OSError:
+            pass
+    if remove_user_data:
+        local = Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
+        for folder_name in ('GG IPA', 'GGStore'):
+            candidate = local / folder_name
+            if candidate.is_dir() and candidate.resolve() != app_dir:
+                shutil.rmtree(candidate, ignore_errors=True)
+    if getattr(sys, 'frozen', False) and (app_dir / 'GGStore.exe').is_file() and (app_dir / 'BUILD-PROVENANCE.json').is_file():
         comspec = os.environ.get('COMSPEC', 'cmd.exe')
         subprocess.Popen(
             [comspec, '/C', 'ping 127.0.0.1 -n 3 >NUL & rmdir /S /Q "' + str(app_dir) + '"'],

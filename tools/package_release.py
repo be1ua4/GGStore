@@ -8,13 +8,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from ggapp.release import VERSION
 
 root=Path(__file__).resolve().parent.parent
-source=root/'dist'/'GG-IPA'
-if not (source/'GG-IPA.exe').is_file():
+source=root/'dist'/'GGStore'
+if not (source/'GGStore.exe').is_file():
+    source=root/'dist'/'GG-IPA'
+if not (source/'GG-IPA.exe').is_file() and not (source/'GGStore.exe').is_file():
     source=root/'dist'/f'GG-IPA-{VERSION}'
 report=json.loads((root/f'upstream/frozen-check-{VERSION.replace(".","")}.json').read_text('utf-8'))
 if report.get('update_check_cancellation')!='ok' or report.get('ipatool_integrity')!='ok':
     raise SystemExit('Missing packaged checks.')
-target=root/'dist'/f'GG-IPA-{VERSION}-windows-x64.zip'
+target=root/'dist'/f'GGStore-{VERSION}-windows-x64.zip'
 temporary=target.with_suffix('.partial')
 files=sorted(path for path in source.rglob('*') if path.is_file())
 provenance=json.loads((source/'BUILD-PROVENANCE.json').read_text('utf-8'))

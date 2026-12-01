@@ -48,7 +48,7 @@ def verify_manifest(body, key, *, current=VERSION, expected=None, now=None):
         signature = base64.b64decode(envelope['signature'], validate=True)
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(key)).verify(signature, payload)
         data = json.loads(payload, object_pairs_hook=no_duplicates)
-        if not isinstance(data, dict) or type(data.get('schema')) is not int or data.get('schema') != 1 or data.get('app') != 'gg-ipa' or data.get('repository') != UPDATE_REPOSITORY or data.get('platform') != 'windows-x64':
+        if not isinstance(data, dict) or type(data.get('schema')) is not int or data.get('schema') != 1 or data.get('app') != 'ggstore' or data.get('repository') != UPDATE_REPOSITORY or data.get('platform') != 'windows-x64':
             raise ValueError()
         version = data['version']
         parsed = version_tuple(version)
@@ -61,7 +61,7 @@ def verify_manifest(body, key, *, current=VERSION, expected=None, now=None):
             raise ValueError()
         if type(data.get('size')) is not int or not 0 < data['size'] <= 1024**3 or not isinstance(data.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', data['sha256']):
             raise ValueError()
-        if data.get('filename') != f'GG-IPA-{version}-windows-x64.zip':
+        if data.get('filename') != f'GGStore-{version}-windows-x64.zip':
             raise ValueError()
         return {key: data[key] for key in ('version', 'filename', 'size', 'sha256', 'expires_at')}
     except Exception:
@@ -83,7 +83,7 @@ def allowed_manifest_url(url, version):
     if parsed is None:
         return False
     if parsed.hostname == 'github.com':
-        return parsed.path == f'/{UPDATE_REPOSITORY}/releases/download/v{version}/gg-ipa-update.json'
+        return parsed.path == f'/{UPDATE_REPOSITORY}/releases/download/v{version}/ggstore-update.json'
     return parsed.hostname in ('release-assets.githubusercontent.com', 'objects.githubusercontent.com')
 
 
@@ -121,7 +121,7 @@ def safe_extract_update(archive_path: Path, destination: Path, expected_sha256: 
             if '\\' in name or ':' in name or name.startswith('/') or stat.S_ISLNK(info.external_attr >> 16):
                 raise ValueError('Небезопасная запись в архиве обновления.')
             posix = PurePosixPath(name)
-            if posix.is_absolute() or '..' in posix.parts or not posix.parts or posix.parts[0] != 'GG-IPA':
+            if posix.is_absolute() or '..' in posix.parts or not posix.parts or posix.parts[0] != 'GGStore':
                 raise ValueError('Архив обновления содержит недопустимый путь.')
             if info.is_dir() or name.endswith('/'):
                 continue
@@ -142,7 +142,7 @@ def safe_extract_update(archive_path: Path, destination: Path, expected_sha256: 
                     if written > 256 * 1024 * 1024 or total_unpacked > 1024 * 1024 * 1024:
                         raise ValueError('Распакованный размер обновления превышает допустимый предел.')
                     dst.write(chunk)
-    exe = dest_root / 'GG-IPA.exe'
+    exe = dest_root / 'GGStore.exe'
     prov_path = dest_root / 'BUILD-PROVENANCE.json'
     if not exe.is_file() or not prov_path.is_file():
         raise ValueError('В обновлении отсутствуют обязательные файлы приложения.')
@@ -187,7 +187,7 @@ def apply_staged_update(old_pid: int, target_dir: Path, source_dir: Path, launch
         raise ValueError('Некорректные пути обновления.')
     if not source.resolve().is_relative_to(updates_root().resolve()):
         raise ValueError('Источник обновления находится вне доверенного каталога.')
-    if not (source / 'GG-IPA.exe').is_file() or not (target / 'GG-IPA.exe').is_file():
+    if not (source / 'GGStore.exe').is_file() or not (target / 'GGStore.exe').is_file():
         raise ValueError('Исполняемый файл приложения не найден.')
     _wait_for_pid(old_pid, 30000)
     backup = target.parent / f'{target.name}.backup-{uuid.uuid4().hex[:12]}'
@@ -202,20 +202,20 @@ def apply_staged_update(old_pid: int, target_dir: Path, source_dir: Path, launch
             time.sleep(0.5)
     if last_error is not None:
         if launch:
-            _spawn_detached([str(target / 'GG-IPA.exe')], cwd=target)
-        raise RuntimeError('Не удалось заменить файлы приложения. Закройте все копии GG IPA и повторите.') from last_error
+            _spawn_detached([str(target / 'GGStore.exe')], cwd=target)
+        raise RuntimeError('Не удалось заменить файлы приложения. Закройте все копии GGStore и повторите.') from last_error
     try:
         shutil.copytree(source, target, symlinks=False)
-        if not (target / 'GG-IPA.exe').is_file():
-            raise RuntimeError('Отсутствует GG-IPA.exe после копирования.')
+        if not (target / 'GGStore.exe').is_file():
+            raise RuntimeError('Отсутствует GGStore.exe после копирования.')
     except Exception:
         shutil.rmtree(target, ignore_errors=True)
         os.replace(backup, target)
         if launch:
-            _spawn_detached([str(target / 'GG-IPA.exe')], cwd=target)
+            _spawn_detached([str(target / 'GGStore.exe')], cwd=target)
         raise
     if launch:
-        _spawn_detached([str(target / 'GG-IPA.exe'), '--cleanup-update', str(source.parent), str(backup), str(os.getpid())], cwd=target)
+        _spawn_detached([str(target / 'GGStore.exe'), '--cleanup-update', str(source.parent), str(backup), str(os.getpid())], cwd=target)
 
 
 def cleanup_update_artifacts(staging_root: Path, backup_dir: Path, helper_pid: int) -> None:
@@ -240,7 +240,7 @@ def cleanup_update_artifacts(staging_root: Path, backup_dir: Path, helper_pid: i
 
 
 def launch_staged_updater(payload_dir: Path, target_dir: Path) -> None:
-    exe = payload_dir / 'GG-IPA.exe'
+    exe = payload_dir / 'GGStore.exe'
     _spawn_detached([str(exe), '--apply-update', '--pid', str(os.getpid()), '--target', str(target_dir), '--source', str(payload_dir)], cwd=payload_dir)
 
 
@@ -277,7 +277,7 @@ class UpdateChecker(QObject):
         generation = self.generation
         request = QNetworkRequest(QUrl(url))
         request.setTransferTimeout(10000)
-        request.setRawHeader(b'User-Agent', b'GG-IPA-update-check')
+        request.setRawHeader(b'User-Agent', b'GGStore-update-check')
         request.setRawHeader(b'Accept', b'application/json')
         for attribute, value in ((QNetworkRequest.Attribute.RedirectPolicyAttribute, QNetworkRequest.RedirectPolicy.ManualRedirectPolicy),
                                  (QNetworkRequest.Attribute.CookieLoadControlAttribute, QNetworkRequest.LoadControl.Manual),
@@ -330,16 +330,16 @@ class UpdateChecker(QObject):
                 raise ValueError()
             version = tag[1:]
             version_tuple(version)
-            expected = f'https://github.com/{UPDATE_REPOSITORY}/releases/download/v{version}/gg-ipa-update.json'
+            expected = f'https://github.com/{UPDATE_REPOSITORY}/releases/download/v{version}/ggstore-update.json'
             assets = data['assets']
-            if not isinstance(assets, list) or len(assets) > 100 or not any(isinstance(asset, dict) and asset.get('name') == 'gg-ipa-update.json' and asset.get('browser_download_url') == expected for asset in assets):
+            if not isinstance(assets, list) or len(assets) > 100 or not any(isinstance(asset, dict) and asset.get('name') == 'ggstore-update.json' and asset.get('browser_download_url') == expected for asset in assets):
                 raise ValueError()
             asset_urls = {asset['name']: asset.get('browser_download_url') for asset in assets if isinstance(asset, dict) and isinstance(asset.get('name'), str)}
             if not UPDATE_PUBLIC_KEY:
                 self.fail('Ключ проверки обновлений ещё не настроен в этой сборке.')
                 return
         except (ValueError, TypeError, KeyError, AttributeError):
-            self.fail('Релиз ещё не подготовлен для проверяемого обновления: нужны подписанные метаданные gg-ipa-update.json.')
+            self.fail('Релиз ещё не подготовлен для проверяемого обновления: нужны подписанные метаданные ggstore-update.json.')
             return
 
         def verified(body):
@@ -424,7 +424,7 @@ class UpdateDownloader(QObject):
         received = 0
         request = QNetworkRequest(QUrl(url))
         request.setTransferTimeout(30000)
-        request.setRawHeader(b'User-Agent', b'GG-IPA-update-download')
+        request.setRawHeader(b'User-Agent', b'GGStore-update-download')
         for attribute, value in ((QNetworkRequest.Attribute.RedirectPolicyAttribute, QNetworkRequest.RedirectPolicy.ManualRedirectPolicy),
                                  (QNetworkRequest.Attribute.CookieLoadControlAttribute, QNetworkRequest.LoadControl.Manual),
                                  (QNetworkRequest.Attribute.CookieSaveControlAttribute, QNetworkRequest.LoadControl.Manual)):

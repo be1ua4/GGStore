@@ -1,4 +1,4 @@
-# Ревью нативных зависимостей и подписи Windows — GG IPA 0.17
+# Ревью нативных зависимостей и подписи Windows — GGStore 1.0.0
 
 > [!NOTE]
 > Это **внутреннее техническое ревью** исходного кода и скомпилированных бинарников,
@@ -7,18 +7,18 @@
 
 ## 1. Статус подписи Windows Authenticode
 
-- **Текущий статус бинарных файлов:** `GG-IPA.exe`, `gg-ipa-engine.exe` и
-  `GG-IPA-Setup.exe` пока **не подписаны доверенным внешним сертификатом
+- **Текущий статус бинарных файлов:** `GGStore.exe`, `gg-ipa-engine.exe` и
+  `GGStore-Setup.exe` пока **не подписаны доверенным внешним сертификатом
   Authenticode** (`NotSigned`). Локально сгенерированный самоподписанный сертификат
   не устраняет предупреждение Windows SmartScreen на компьютерах пользователей.
-- **Что подготовлено в 0.17 для подписи:**
+- **Что подготовлено для подписи:**
   1. Загрузка и SHA-512/SHA-256 верификация официального `signtool.exe`
      (`Microsoft.Windows.SDK.BuildTools 10.0.28000.2957` с `api.nuget.org`) через
      [tools/acquire_windows_sdk.py](tools/acquire_windows_sdk.py), закреплённого в
      [upstream/windows-sdk-buildtools.json](upstream/windows-sdk-buildtools.json).
   2. Скрипт [tools/sign_authenticode.py](tools/sign_authenticode.py) для подписи
-     `vendor/bin/gg-ipa-engine.exe`, `dist/GG-IPA/GG-IPA.exe` и
-     `dist/GG-IPA-Setup.exe` алгоритмом SHA-256 с меткой времени RFC 3161 и
+     `vendor/bin/gg-ipa-engine.exe`, `dist/GGStore/GGStore.exe` и
+     `dist/GGStore-Setup.exe` алгоритмом SHA-256 с меткой времени RFC 3161 и
      последующей проверкой `signtool.exe verify /pa`.
   3. Воспроизводимый GitHub Actions workflow
      [.github/workflows/release-build.yml](.github/workflows/release-build.yml)
@@ -48,23 +48,23 @@
 `pymobiledevice3` (`PIL`, `IPython`, `jedi`, `parso`, `setuptools`, `pkg_resources`,
 `av`, `fastapi`, `uvicorn`, `starlette`, `typer`, `matplotlib`, `tkinter`):
 
-| Метрика | Сборка 0.16 | Сборка 0.17 |
+| Метрика | Сборка 0.16 | Сборка GGStore 1.0.0 |
 |---|---|---|
-| Нативных PE-файлов в `dist/GG-IPA` (`.exe`/`.dll`/`.pyd`) | 123 (122 в `_internal` + `GG-IPA.exe`) | 113 (112 в `_internal` + `GG-IPA.exe`) |
-| Объём нативных PE-файлов в `dist/GG-IPA` | ~143,7 МБ | 144 915 919 байт (~138,2 МиБ) |
+| Нативных PE-файлов в `dist/GGStore` (`.exe`/`.dll`/`.pyd`) | 123 (122 в `_internal` + `GG-IPA.exe`) | 113 (112 в `_internal` + `GGStore.exe`) |
+| Объём нативных PE-файлов в `dist/GGStore` | ~143,7 МБ | 144 892 812 байт (~138,2 МиБ) |
 | Исключённые каталоги данных/кода | — | `PIL` (~12,9 МБ), `jedi` (~12,4 МБ), `IPython`, `parso`, `setuptools` |
 
 ---
 
-## 3. Проверка PE-флагов и загрузчиков (`upstream/native-binary-audit-017.json`)
+## 3. Проверка PE-флагов и загрузчиков (`upstream/native-binary-audit-100.json`)
 
 Скрипт [tools/audit_native_binaries.py](tools/audit_native_binaries.py) проверил все
-**115** нативных PE-файлов (`dist/GG-IPA`, `GG-IPA-Setup.exe`, а также
+**115** нативных PE-файлов (`dist/GGStore`, `GGStore-Setup.exe`, а также
 `libunicorn.dll` из изолированного профиля):
 
 - **ASLR (`DYNAMIC_BASE`), `HIGH_ENTROPY_VA` и DEP (`NX_COMPAT`):**
-  присутствуют у **113 из 115** проверенных PE-файлов, включая `GG-IPA.exe`,
-  `gg-ipa-engine.exe`, `GG-IPA-Setup.exe`, Qt6/PySide6, CPython 3.14,
+  присутствуют у **113 из 115** проверенных PE-файлов, включая `GGStore.exe`,
+  `gg-ipa-engine.exe`, `GGStore-Setup.exe`, Qt6/PySide6, CPython 3.14,
   `cryptography`, `libunicorn.dll` и `OpenConsole.exe`.
   - Единственные 2 исключения — legacy-компоненты `winpty/winpty.dll` и
     `winpty/winpty-agent.exe` из состава `pywinpty`.
@@ -120,5 +120,5 @@
 - Отсутствие записей в OSV не доказывает отсутствие неизвестных уязвимостей (0-day)
   в нативном коде Qt, CPython, OpenSSL (`cryptography`) или `libunicorn.dll`.
 - Для публичного распространения без предупреждений SmartScreen по-прежнему нужна
-  подпись `gg-ipa-engine.exe`, `GG-IPA.exe` и `GG-IPA-Setup.exe` доверенным
+  подпись `gg-ipa-engine.exe`, `GGStore.exe` и `GGStore-Setup.exe` доверенным
   внешним сертификатом Authenticode.

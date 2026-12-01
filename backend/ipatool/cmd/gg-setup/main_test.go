@@ -43,40 +43,40 @@ func TestExtractVerifiedPayloadChecksHashProvenanceAndZipSlip(t *testing.T) {
 	exeBytes := []byte("MZ-APP")
 	exeSum := sha256.Sum256(exeBytes)
 	provBytes, _ := json.Marshal(provenanceFile{Files: map[string]string{
-		"GG-IPA.exe": hex.EncodeToString(exeSum[:]),
+		"GGStore.exe": hex.EncodeToString(exeSum[:]),
 	}})
 	exePath, size, digest := buildTestInstallerFixture(t, map[string][]byte{
-		"GG-IPA/GG-IPA.exe":            exeBytes,
-		"GG-IPA/BUILD-PROVENANCE.json": provBytes,
+		"GGStore/GGStore.exe":            exeBytes,
+		"GGStore/BUILD-PROVENANCE.json":  provBytes,
 	})
 
 	stage := filepath.Join(t.TempDir(), "stage")
-	if err := extractVerifiedPayload(exePath, size, digest, stage); err != nil {
+	if err := extractVerifiedPayload(exePath, size, digest, stage, nil); err != nil {
 		t.Fatalf("valid fixture failed: %v", err)
 	}
-	got, err := os.ReadFile(filepath.Join(stage, "GG-IPA.exe"))
+	got, err := os.ReadFile(filepath.Join(stage, "GGStore.exe"))
 	if err != nil || !bytes.Equal(got, exeBytes) {
 		t.Fatalf("extracted exe mismatch: %v", err)
 	}
 
-	if err := extractVerifiedPayload(exePath, size, "0000000000000000000000000000000000000000000000000000000000000000", filepath.Join(t.TempDir(), "bad-hash")); err == nil {
+	if err := extractVerifiedPayload(exePath, size, "0000000000000000000000000000000000000000000000000000000000000000", filepath.Join(t.TempDir(), "bad-hash"), nil); err == nil {
 		t.Fatal("mismatched hash accepted")
 	}
 
 	slipExe, slipSize, slipDigest := buildTestInstallerFixture(t, map[string][]byte{
-		"GG-IPA/../evil.txt":           []byte("bad"),
-		"GG-IPA/GG-IPA.exe":            exeBytes,
-		"GG-IPA/BUILD-PROVENANCE.json": provBytes,
+		"GGStore/../evil.txt":           []byte("bad"),
+		"GGStore/GGStore.exe":           exeBytes,
+		"GGStore/BUILD-PROVENANCE.json": provBytes,
 	})
-	if err := extractVerifiedPayload(slipExe, slipSize, slipDigest, filepath.Join(t.TempDir(), "slip")); err == nil {
+	if err := extractVerifiedPayload(slipExe, slipSize, slipDigest, filepath.Join(t.TempDir(), "slip"), nil); err == nil {
 		t.Fatal("zip slip accepted")
 	}
 
 	tamperExe, tamperSize, tamperDigest := buildTestInstallerFixture(t, map[string][]byte{
-		"GG-IPA/GG-IPA.exe":            []byte("TAMPERED"),
-		"GG-IPA/BUILD-PROVENANCE.json": provBytes,
+		"GGStore/GGStore.exe":           []byte("TAMPERED"),
+		"GGStore/BUILD-PROVENANCE.json": provBytes,
 	})
-	if err := extractVerifiedPayload(tamperExe, tamperSize, tamperDigest, filepath.Join(t.TempDir(), "tamper")); err == nil {
+	if err := extractVerifiedPayload(tamperExe, tamperSize, tamperDigest, filepath.Join(t.TempDir(), "tamper"), nil); err == nil {
 		t.Fatal("tampered provenance file accepted")
 	}
 }
@@ -95,14 +95,14 @@ func TestSwapInstallDirPreservesSiblingSession(t *testing.T) {
 	if err := os.MkdirAll(stageDir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	_ = os.WriteFile(filepath.Join(appDir, "GG-IPA.exe"), []byte("old"), 0644)
+	_ = os.WriteFile(filepath.Join(appDir, "GGStore.exe"), []byte("old"), 0644)
 	_ = os.WriteFile(filepath.Join(sessionDir, "session.dpapi"), []byte("keep"), 0644)
-	_ = os.WriteFile(filepath.Join(stageDir, "GG-IPA.exe"), []byte("new"), 0644)
+	_ = os.WriteFile(filepath.Join(stageDir, "GGStore.exe"), []byte("new"), 0644)
 
 	if err := swapInstallDir(stageDir, appDir); err != nil {
 		t.Fatal(err)
 	}
-	gotApp, _ := os.ReadFile(filepath.Join(appDir, "GG-IPA.exe"))
+	gotApp, _ := os.ReadFile(filepath.Join(appDir, "GGStore.exe"))
 	gotSession, _ := os.ReadFile(filepath.Join(sessionDir, "session.dpapi"))
 	if string(gotApp) != "new" || string(gotSession) != "keep" {
 		t.Fatalf("unexpected swap result: app=%q session=%q", gotApp, gotSession)

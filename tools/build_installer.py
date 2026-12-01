@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root))
 from ggapp.release import VERSION
 
-archive = root / 'dist' / f'GG-IPA-{VERSION}-windows-x64.zip'
+archive = root / 'dist' / f'GGStore-{VERSION}-windows-x64.zip'
 if not archive.is_file():
     raise SystemExit(f'Missing release archive: {archive}')
 archive_size = archive.stat().st_size
@@ -19,8 +19,8 @@ with archive.open('rb') as stream:
 
 go = root / 'toolchains/go/bin/go.exe'
 source = root / 'backend/ipatool'
-stub = root / 'dist' / 'GG-IPA-Setup.stub.exe'
-target = root / 'dist' / 'GG-IPA-Setup.exe'
+stub = root / 'dist' / 'GGStore-Setup.stub.exe'
+target = root / 'dist' / 'GGStore-Setup.exe'
 partial = target.with_suffix('.partial')
 
 env = dict(
