@@ -15,6 +15,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Setup Python 3.14
         uses: actions/setup-python@v5
@@ -25,7 +28,9 @@ jobs:
         shell: pwsh
         run: |
           python -m venv .build-venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\.build-venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-hashed.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Setup pinned Go 1.27.4 toolchain and modules
         shell: pwsh
@@ -44,27 +49,36 @@ jobs:
           $env:GOPROXY = 'https://proxy.golang.org'
           $env:GOSUMDB = 'sum.golang.org'
           & toolchains/go/bin/go.exe -C backend/ipatool mod download
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build engine, run Go vet, check advisories, run Python tests
         shell: pwsh
         run: |
           .\.build-venv\Scripts\python.exe tools/build_engine.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:GOCACHE = Join-Path $PWD 'toolchains/gocache'
           $env:GOMODCACHE = Join-Path $PWD 'toolchains/gomodcache'
           $env:GOPROXY = 'off'
           & toolchains/go/bin/go.exe -C backend/ipatool vet -tags ggengine ./cmd/gg ./cmd/gg-setup ./internal/ggsecurity ./internal/storeauth ./internal/sap/assets ./internal/sap/unicorn ./internal/store/emulator ./pkg/appstore
           if ($LASTEXITCODE -ne 0) { throw 'go vet failed.' }
           .\.build-venv\Scripts\python.exe tools/check_advisories.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\.build-venv\Scripts\python.exe tools/run_tests.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build application, verify, package ZIP, and build Setup EXE
         shell: pwsh
         run: |
           $ver = (.\.build-venv\Scripts\python.exe -c "from ggapp.release import VERSION; print(VERSION)").Trim()
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\.build-venv\Scripts\python.exe tools/build.py --name GGStore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\.build-venv\Scripts\python.exe tools/verify_frozen_07.py $ver
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\.build-venv\Scripts\python.exe tools/package_release.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\.build-venv\Scripts\python.exe tools/build_installer.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload unsigned build artifacts for SignPath.io signing
         uses: actions/upload-artifact@v4
