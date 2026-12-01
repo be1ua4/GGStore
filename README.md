@@ -1,24 +1,27 @@
-# GG IPA 0.16
+# GG IPA 0.17
 
 Приложения из вашего Apple Account — снова на iPhone. Предварительная Windows
-версия; не продукт Apple. Независимый аудит ещё не завершён.
+версия; не продукт Apple. Независимый сторонний аудит не проводился.
 
 ## Быстрая установка (Windows 10/11 x64)
 
 1. Скачайте и запустите установщик **[`GG-IPA-Setup.exe`](https://github.com/be1ua4/ggapp/releases/latest/download/GG-IPA-Setup.exe)**
    (устанавливается в `%LOCALAPPDATA%\GG IPA\App` без прав администратора, создаёт ярлык на рабочем столе и в меню «Пуск», сразу запускает приложение).
-2. Или скачайте портативный архив [`GG-IPA-0.16-windows-x64.zip`](https://github.com/be1ua4/ggapp/releases/latest) на странице релизов и распакуйте всю папку.
+2. Или скачайте портативный архив [`GG-IPA-0.17-windows-x64.zip`](https://github.com/be1ua4/ggapp/releases/latest) на странице релизов и распакуйте всю папку.
 3. Для обновления уже установленной программы откройте в окне **«··· → Обновить GG IPA»** — приложение проверит Ed25519-подпись метаданных, скачает релиз с GitHub, проверит SHA-256 и `BUILD-PROVENANCE.json`, обновит файлы с сохранением вашей сессии и библиотеки и перезапустится.
 
 ## Запуск
 
-В 0.16 добавлены установщик `GG-IPA-Setup.exe` и полноценное обновление прямо из
-приложения через GitHub Releases (проверка подписи Ed25519, SHA-256 архива и
-каждого файла в `BUILD-PROVENANCE.json`, откат при сбое, сохранение DPAPI-сессии
-и кэша). В 0.15/0.16 также выполнены внутренний аудит и исправления безопасности
-(подробности и ограничения: [SOURCE_AUDIT_015.md](SOURCE_AUDIT_015.md)).
-Для массового распространения ещё нужны независимое ревью нативных зависимостей
-и подпись Windows Authenticode-сертификатом.
+В 0.17 проведено внутреннее ревью нативных PE-зависимостей ([NATIVE_SECURITY_REVIEW.md](NATIVE_SECURITY_REVIEW.md)),
+исключены неиспользуемые транзитивные пакеты (`PIL`, `jedi`, `parso`, `IPython`, `setuptools`),
+включён режим `ConPTY` по умолчанию, добавлена проверка `os.Lstat` для кэша нативного рантайма
+и подготовлен конвейер подписи Windows Authenticode ([tools/sign_authenticode.py](tools/sign_authenticode.py),
+workflow для SignPath.io в `.github/workflows/release-build.yml`).
+
+В 0.16 добавлены установщик `GG-IPA-Setup.exe` и обновление прямо из приложения через
+GitHub Releases. Аудит исходников 0.15: [SOURCE_AUDIT_015.md](SOURCE_AUDIT_015.md).
+Для массового распространения без предупреждений SmartScreen остаётся внешняя
+подпись Windows Authenticode-сертификатом (SignPath.io / Certum / Trusted Signing).
 
 Happ, «Онлайн», «Альфото» и оригинальный MAX сразу находятся в общем списке
  со звёздочкой, вверху, даже до входа. Если приложение уже есть в покупках или
@@ -163,8 +166,9 @@ IPA остаются в приватном локальном кэше `%LOCALAP
 ./.build-venv/Scripts/python tools/build_engine.py
 ./.build-venv/Scripts/python tools/check_advisories.py
 ./.build-venv/Scripts/python tools/build.py --name GG-IPA
-./.build-venv/Scripts/python tools/verify_frozen_07.py 0.16
+./.build-venv/Scripts/python tools/verify_frozen_07.py 0.17
 ./.build-venv/Scripts/python tools/package_release.py
-./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GG-IPA-0.16-windows-x64.zip
+./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GG-IPA-0.17-windows-x64.zip
 ./.build-venv/Scripts/python tools/build_installer.py
+./.build-venv/Scripts/python tools/audit_native_binaries.py
 ```

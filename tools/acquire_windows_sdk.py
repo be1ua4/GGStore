@@ -5,6 +5,7 @@ import json
 import stat
 import zipfile
 from pathlib import Path,PurePosixPath
+from urllib.parse import urlsplit
 import requests
 
 root=Path(__file__).resolve().parent.parent
@@ -14,9 +15,19 @@ name='microsoft.windows.sdk.buildtools.'+version+'.nupkg'
 directory=root/'toolchains/windows-sdk'/version
 directory.mkdir(parents=True,exist_ok=True)
 package=directory/name
-response=requests.get(base+name+'.sha512',timeout=(10,30))
-response.raise_for_status()
-expected=base64.b64decode(response.text.strip(),validate=True)
+reg_url='https://api.nuget.org/v3/registration5-gz-semver2/microsoft.windows.sdk.buildtools/'+version+'.json'
+reg=requests.get(reg_url,timeout=(10,30))
+reg.raise_for_status()
+catalog_url=reg.json()['catalogEntry']
+parsed_cat=urlsplit(catalog_url)
+if parsed_cat.scheme!='https' or parsed_cat.hostname!='api.nuget.org':
+    raise SystemExit('Untrusted NuGet catalog URL.')
+cat_resp=requests.get(catalog_url,timeout=(10,30))
+cat_resp.raise_for_status()
+cat=cat_resp.json()
+if cat.get('id','').lower()!='microsoft.windows.sdk.buildtools' or cat.get('version')!=version or cat.get('packageHashAlgorithm')!='SHA512':
+    raise SystemExit('Invalid NuGet catalog metadata.')
+expected=base64.b64decode(cat['packageHash'].strip(),validate=True)
 if len(expected)!=64: raise SystemExit('Invalid package digest metadata.')
 if not package.exists():
     partial=package.with_suffix('.partial')

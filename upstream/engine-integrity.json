@@ -5,7 +5,7 @@
   "source_directory": "backend/ipatool",
   "compiler": "go version go1.27.4 windows/amd64",
   "compiler_exe_sha256": "8328d44e29aafb5779e4424c639fa18cbd0a437cf71faa0b0f1ccc7b2c6fb98c",
-  "source_inventory_sha256": "8b9df8a18cdc0ec3422f9e66b9ee30d71d88baa0bf7dfc25c93678be30fb9fc3",
+  "source_inventory_sha256": "fefc7a8e7fc1b4076929b72b9c92adc848c6c6c02b7854c2cc02050b4ab5d3a3",
   "source_inventory": {
     "cmd/auth.go": "528e4863e01e8d6c1450b27f2d1a03349414fed13c2ad489c9b66a44d05023b3",
     "cmd/auth_test.go": "4bf4d6b02d463f8ca33ed40dab637bac5c2f173a19b533ae425c340b6a776326",
@@ -120,7 +120,7 @@
     "internal/sap/unicorn/artifact_http.go": "7cdf82f16876ceb1a879925ae38bf3007bb68017356ab8bf524341f7a0b82da0",
     "internal/sap/unicorn/artifact_http_test.go": "21611c732d3145e91f1b75a0aa0b73e24d1936b8f4893fa62ac5375dbe3693a3",
     "internal/sap/unicorn/artifact_test.go": "b5b8383aa7ef80c1c97a4d6230204cd36edcf39c4834f31f874c7e4016bfe29e",
-    "internal/sap/unicorn/cache.go": "26a5e997be25b16c1b25e3b3b41068d43a6c164a6ae5e0e86ddd34e5b5e182ba",
+    "internal/sap/unicorn/cache.go": "96d7ce1d38a02be442d364f0402c1076c8f5daff691eff4bcfb7f1263c1f1e6c",
     "internal/sap/unicorn/cache_context_test.go": "bc37a0249b4748ab6881f1415ab4ac663b85a4f7fa043998aa86d4b3dae96b5d",
     "internal/sap/unicorn/cache_libc_test.go": "856b0e47b3cae07c142d2420fc796885379e62598caa880782941f4a835ec4d1",
     "internal/sap/unicorn/cache_runtime.go": "f310ca1a032b57fd9a355db27cf6e1316948ea955bcf3ef1216f83ff3af3f511",
@@ -133,7 +133,7 @@
     "internal/sap/unicorn/hook_test.go": "67837810b9b98f91d8dbacc623cc0b3b2aa6309cd63c3a95690c8524bfa160ba",
     "internal/sap/unicorn/library.go": "9cd27068e2f75b3fb087459e7e769e282bdbfa2b16de41c18598c088449bd34a",
     "internal/sap/unicorn/library_ios.go": "58e251225f3176b1c53151eeb3974efe839d729113961478fbbb87b54598f2df",
-    "internal/sap/unicorn/library_memory_windows_test.go": "230852b11905aa72b519c66feec9a21a1f7eb13d5edef2cf57f5370683faad20",
+    "internal/sap/unicorn/library_memory_windows_test.go": "c54d3d6ca11a6485fca4f1c3c1d4d9c6d16a279832e0d9619234f2cd7fb0b17c",
     "internal/sap/unicorn/library_prepare_windows.go": "bc6895bb3610a232ab35c7da2f797b6da27087aa3c6edea8938b74dfd4406f40",
     "internal/sap/unicorn/library_prepare_windows_amd64.go": "69e5282d62d562b0740c32277e7a4ff2e8fc9191a2dff52425aab8148135c709",
     "internal/sap/unicorn/library_prepare_windows_arm64.go": "c8b40cb983a14a4476b94593718c8bfe358adbe036e8438c955fc040270fb97e",
@@ -377,7 +377,7 @@
   ],
   "network_during_build": "disabled",
   "repeat_build_sha256_match": true,
-  "executable_sha256": "22ae2e7b190c36c5e6fcf7b31d9a63d090a337f140e89dd890a719ba8422ada7",
+  "executable_sha256": "362d557adf129cd9c5f792ac00568bf2dd4fc305a434552ddf4ff31df11752df",
   "limitations": [
     "Repeat build used the same machine and toolchain cache.",
     "Not an independent audit, signed attestation or guarantee of safety."

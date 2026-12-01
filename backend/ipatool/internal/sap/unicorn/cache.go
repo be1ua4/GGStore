@@ -278,6 +278,13 @@ func installLibrary(source, destination, checksum string) error {
 }
 
 func fileMatchesSHA256(path, expected string) (bool, error) {
+	linfo, err := os.Lstat(path)
+	if err != nil {
+		return false, fmt.Errorf("inspect checksum target: %w", err)
+	}
+	if !linfo.Mode().IsRegular() {
+		return false, errors.New("checksum target must be a regular file")
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		return false, fmt.Errorf("open checksum target: %w", err)

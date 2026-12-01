@@ -5,6 +5,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"golang.org/x/sys/windows"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -130,5 +132,14 @@ func TestImportReplacementRestoresProtection(t *testing.T) {
 	var info windows.MemoryBasicInformation
 	if err := windows.VirtualQuery(base, &info, 48); err != nil || info.Protect != windows.PAGE_READONLY {
 		t.Fatal("page protection not restored", err)
+	}
+}
+func TestFileMatchesSHA256RejectsNonRegularTarget(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "libunicorn.dll")
+	if err := os.Mkdir(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fileMatchesSHA256(dir, "00"); err == nil {
+		t.Fatal("directory accepted as checksum target")
 	}
 }

@@ -1,0 +1,16 @@
+{
+  "source": "Microsoft.Windows.SDK.BuildTools / api.nuget.org",
+  "version": "10.0.28000.2957",
+  "package_sha512": "3e17cbe9fd5df5cd825c20f67f2424c0104547afdcb205715835838fff6e218dcf539694477beda00267ec73f577f70cac719086e487d455c7bda6488ce21a8f",
+  "unpacked_bytes": 55986410,
+  "tools": {
+    "makeappx.exe": {
+      "path": "toolchains/windows-sdk/10.0.28000.2957/package/bin/10.0.28000.0/x64/makeappx.exe",
+      "sha256": "19fd3644b8fb5aaf5b068f9b443a6f5067a592456ab4e5df7427f039459cd063"
+    },
+    "signtool.exe": {
+      "path": "toolchains/windows-sdk/10.0.28000.2957/package/bin/10.0.28000.0/x64/signtool.exe",
+      "sha256": "c8ac2561b1e75031ee864cca3fb2b4cd06630e3eea42d86ab80a573bcf8b9472"
+    }
+  }
+}

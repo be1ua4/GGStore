@@ -1,0 +1,78 @@
+name: Release Build (SignPath-Ready)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install hash-locked Python dependencies
+        shell: pwsh
+        run: |
+          python -m venv .build-venv
+          .\.build-venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: -r requirements-hashed.txt
+
+      - name: Setup pinned Go 1.27.4 toolchain and modules
+        shell: pwsh
+        run: |
+          $goPin = Get-Content upstream/go-toolchain.json -Raw | ConvertFrom-Json
+          New-Item -ItemType Directory -Force vendor/bin, toolchains | Out-Null
+          $archivePath = Join-Path $PWD 'toolchains/go.zip'
+          Invoke-WebRequest ('https://go.dev/dl/' + $goPin.filename) -OutFile $archivePath
+          if ((Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $goPin.sha256) {
+            throw 'Go archive SHA-256 mismatch.'
+          }
+          Expand-Archive -LiteralPath $archivePath -DestinationPath toolchains
+          $env:GOCACHE = Join-Path $PWD 'toolchains/gocache'
+          $env:GOMODCACHE = Join-Path $PWD 'toolchains/gomodcache'
+          $env:GOTOOLCHAIN = 'local'
+          $env:GOPROXY = 'https://proxy.golang.org'
+          $env:GOSUMDB = 'sum.golang.org'
+          & toolchains/go/bin/go.exe -C backend/ipatool mod download
+
+      - name: Build engine, run Go vet, check advisories, run Python tests
+        shell: pwsh
+        run: |
+          .\.build-venv\Scripts\python.exe tools/build_engine.py
+          $env:GOCACHE = Join-Path $PWD 'toolchains/gocache'
+          $env:GOMODCACHE = Join-Path $PWD 'toolchains/gomodcache'
+          $env:GOPROXY = 'off'
+          & toolchains/go/bin/go.exe -C backend/ipatool vet -tags ggengine ./cmd/gg ./cmd/gg-setup ./internal/ggsecurity ./internal/storeauth ./internal/sap/assets ./internal/sap/unicorn ./internal/store/emulator ./pkg/appstore
+          if ($LASTEXITCODE -ne 0) { throw 'go vet failed.' }
+          .\.build-venv\Scripts\python.exe tools/check_advisories.py
+          .\.build-venv\Scripts\python.exe tools/run_tests.py
+
+      - name: Build application, verify, package ZIP, and build Setup EXE
+        shell: pwsh
+        run: |
+          $ver = (.\.build-venv\Scripts\python.exe -c "from ggapp.release import VERSION; print(VERSION)").Trim()
+          .\.build-venv\Scripts\python.exe tools/build.py --name GG-IPA
+          .\.build-venv\Scripts\python.exe tools/verify_frozen_07.py $ver
+          .\.build-venv\Scripts\python.exe tools/package_release.py
+          .\.build-venv\Scripts\python.exe tools/build_installer.py
+
+      - name: Upload unsigned build artifacts for SignPath.io signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: gg-ipa-windows-unsigned
+          path: |
+            dist/GG-IPA-*-windows-x64.zip
+            dist/GG-IPA-Setup.exe
+            dist/GG-IPA/GG-IPA.exe
+            vendor/bin/gg-ipa-engine.exe
+          if-no-files-found: error

@@ -9,7 +9,7 @@ import os
 from ctypes import wintypes
 from threading import Lock
 
-from winpty import PtyProcess
+from winpty import Backend, PtyProcess
 
 _console_lock = Lock()
 
@@ -40,6 +40,7 @@ def prepare_console():
 
 def spawn_terminal(arguments, **options):
     prepare_console()
+    options.setdefault('backend', Backend.ConPTY)
     try:
         return PtyProcess.spawn(arguments, **options)
     except BaseException as error:
