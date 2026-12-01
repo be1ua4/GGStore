@@ -14,12 +14,16 @@ import (
 )
 
 type fakeLoginStore struct {
-	calls  []appstore.LoginInput
-	reject bool
+	calls     []appstore.LoginInput
+	reject    bool
+	rejectErr error
 }
 
 func (f *fakeLoginStore) Login(input appstore.LoginInput) (appstore.LoginOutput, error) {
 	f.calls = append(f.calls, input)
+	if f.rejectErr != nil {
+		return appstore.LoginOutput{}, f.rejectErr
+	}
 	if f.reject {
 		return appstore.LoginOutput{}, errors.New("synthetic Store failure")
 	}
@@ -146,5 +150,17 @@ func TestReceivedCodeIsAcceptedWithoutDeliveryAcknowledgement(t *testing.T) {
 		if failedSend && delivery.deviceCalls != 1 || !failedSend && delivery.deviceCalls != 0 {
 			t.Fatal("automatic delivery request")
 		}
+	}
+}
+
+func TestVerificationStopsImmediatelyOnAccountLock(t *testing.T) {
+	store := &fakeLoginStore{rejectErr: errors.New("This Apple Account has been locked for security reasons. Visit iforgot.apple.com")}
+	delivery := &fakeDelivery{}
+	read := func(string, bool) (string, error) {
+		return `{"action":"verify","code":"654321"}`, nil
+	}
+	_, err := completeVerification(context.Background(), store, delivery, "fixture", "synthetic", read, func(any) {}, func(string) {})
+	if !errors.Is(err, errAppleAccountLocked) || len(store.calls) != 1 {
+		t.Fatalf("expected immediate stop with errAppleAccountLocked after 1 attempt, got err=%v calls=%d", err, len(store.calls))
 	}
 }

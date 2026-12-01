@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"golang.org/x/sys/windows"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 )
@@ -35,7 +37,8 @@ func acquireEngineLock() (func(), error) {
 	if err != nil {
 		return nil, err
 	}
-	digest := sha256.Sum256([]byte(user.User.Sid.String()))
+	profileScope := strings.ToLower(filepath.Clean(strings.TrimSpace(os.Getenv("LOCALAPPDATA"))))
+	digest := sha256.Sum256([]byte(user.User.Sid.String() + "|" + profileScope))
 	name, err := windows.UTF16PtrFromString("Local\\GGIPA.Engine." + hex.EncodeToString(digest[:]))
 	if err != nil {
 		return nil, err

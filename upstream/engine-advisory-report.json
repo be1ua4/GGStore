@@ -1,6 +1,6 @@
 {
-  "checked_at_utc": "2026-12-01T15:40:06.359605+00:00",
-  "binary_sha256": "362d557adf129cd9c5f792ac00568bf2dd4fc305a434552ddf4ff31df11752df",
+  "checked_at_utc": "2026-12-01T17:16:37.735954+00:00",
+  "binary_sha256": "b56a593bb588f0d84a176ce8f8e7a1bfdb8471aed2fc56b883ae4d63520e10f2",
   "scope": "Installed Python environment and build metadata of the pinned Windows binary; no reachability or malware assessment",
   "go_build": {
     "compiler": "go1.27.4",

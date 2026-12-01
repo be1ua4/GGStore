@@ -17,6 +17,20 @@ import (
 
 var errStoreAfterVerification = errors.New("App Store did not accept verification")
 var errVerificationCancelled = errors.New("verification cancelled")
+var errAppleAccountLocked = errors.New("Apple Account temporarily locked or disabled")
+
+func isAccountLockError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, token := range []string{"locked", "disabled", "iforgot.apple.com", "security reasons", "заблокир", "отключ"} {
+		if strings.Contains(msg, token) {
+			return true
+		}
+	}
+	return false
+}
 
 type loginStore interface {
 	Login(appstore.LoginInput) (appstore.LoginOutput, error)
@@ -34,6 +48,9 @@ type verificationDelivery interface {
 // an actual Store account/token response, not by the code-send response.
 func loginWithDelivery(store loginStore, storage *ggsecurity.Store, jar http.CookieJar, email, password string) (appstore.LoginOutput, error) {
 	result, err := store.Login(appstore.LoginInput{Email: email, Password: password})
+	if err != nil && isAccountLockError(err) {
+		return result, errAppleAccountLocked
+	}
 	if !errors.Is(err, appstore.ErrAuthCodeRequired) {
 		return result, err
 	}
@@ -169,14 +186,17 @@ func completeVerification(ctx context.Context, store loginStore, gsa verificatio
 				return result, errArguments
 			}
 			attempts++
-			if attempts > 3 {
-				return result, storeauth.ErrGSARateLimit
-			}
 			progress("apple_2fa")
 			result, e = store.Login(appstore.LoginInput{Email: email, Password: password, AuthCode: action.Code})
 			action.Code = ""
 			if e == nil {
 				return result, nil
+			}
+			if isAccountLockError(e) {
+				return result, errAppleAccountLocked
+			}
+			if attempts >= 2 {
+				return result, storeauth.ErrGSARateLimit
 			}
 			// No automated new send/login loop. Let the user decide whether to
 			// provide another code, change delivery, or cancel.

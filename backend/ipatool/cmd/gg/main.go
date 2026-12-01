@@ -376,6 +376,8 @@ func publicError(err error) (string, string) {
 		return "verification_method_unavailable", "Apple не предоставила доступный способ подтверждения для этой сессии."
 	case errors.Is(err, storeauth.ErrGSARateLimit):
 		return "verification_rate_limited", "Достигнут предел запросов подтверждения. Подождите перед новой попыткой входа."
+	case errors.Is(err, errAppleAccountLocked):
+		return "apple_account_locked", "Apple временно заблокировала или ограничила вход в этот Apple Account из соображений безопасности. Не повторяйте попытки входа; разблокируйте аккаунт на iforgot.apple.com или в Настройках iPhone."
 	case errors.Is(err, errStoreAfterVerification):
 		return "store_verification_unavailable", "Сессия подтверждения Apple не дала подходящего запроса 2FA для App Store. Вход не завершён."
 	case errors.Is(err, errVerificationCancelled):
