@@ -4,13 +4,12 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 	"runtime"
 	"sync"
 	"syscall"
 	"unsafe"
-
-	"golang.org/x/sys/windows"
 )
 
 var (
@@ -36,8 +35,18 @@ var (
 	invalidateRect           = user32.NewProc("InvalidateRect")
 	beginPaint               = user32.NewProc("BeginPaint")
 	endPaint                 = user32.NewProc("EndPaint")
-	fillRect                 = user32.NewProc("FillRect")
-	frameRect                = user32.NewProc("FrameRect")
+	getClientRect            = user32.NewProc("GetClientRect")
+	setWindowPos             = user32.NewProc("SetWindowPos")
+	adjustWindowRectExForDpi = user32.NewProc("AdjustWindowRectExForDpi")
+	adjustWindowRectEx       = user32.NewProc("AdjustWindowRectEx")
+	systemParametersInfoW    = user32.NewProc("SystemParametersInfoW")
+	setProcessDpiCtx         = user32.NewProc("SetProcessDpiAwarenessContext")
+	trackMouseEvent          = user32.NewProc("TrackMouseEvent")
+	setCursor                = user32.NewProc("SetCursor")
+	setCapture               = user32.NewProc("SetCapture")
+	releaseCapture           = user32.NewProc("ReleaseCapture")
+	setFocus                 = user32.NewProc("SetFocus")
+	getFocus                 = user32.NewProc("GetFocus")
 	drawTextW                = user32.NewProc("DrawTextW")
 	drawIconEx               = user32.NewProc("DrawIconEx")
 	loadImageW               = user32.NewProc("LoadImageW")
@@ -47,15 +56,17 @@ var (
 	getWindowTextLengthW     = user32.NewProc("GetWindowTextLengthW")
 	getWindowTextW           = user32.NewProc("GetWindowTextW")
 	setWindowTextW           = user32.NewProc("SetWindowTextW")
-	enableWindow             = user32.NewProc("EnableWindow")
 	enumWindows              = user32.NewProc("EnumWindows")
 	getWindowThreadProcessId = user32.NewProc("GetWindowThreadProcessId")
 	messageBoxW              = user32.NewProc("MessageBoxW")
+	createCompatibleDC       = gdi32.NewProc("CreateCompatibleDC")
+	deleteDC                 = gdi32.NewProc("DeleteDC")
+	createCompatibleBitmap   = gdi32.NewProc("CreateCompatibleBitmap")
+	setDIBitsToDevice        = gdi32.NewProc("SetDIBitsToDevice")
+	bitBlt                   = gdi32.NewProc("BitBlt")
 	createSolidBrush         = gdi32.NewProc("CreateSolidBrush")
-	createPen                = gdi32.NewProc("CreatePen")
 	selectObject             = gdi32.NewProc("SelectObject")
 	deleteObject             = gdi32.NewProc("DeleteObject")
-	roundRect                = gdi32.NewProc("RoundRect")
 	setBkMode                = gdi32.NewProc("SetBkMode")
 	setTextColor             = gdi32.NewProc("SetTextColor")
 	createFontW              = gdi32.NewProc("CreateFontW")
@@ -66,45 +77,62 @@ var (
 )
 
 const (
-	wsOverlapped  = 0x00000000
-	wsCaption     = 0x00C00000
-	wsSysMenu     = 0x00080000
-	wsMinimizeBox = 0x00020000
-	wsChild       = 0x40000000
-	wsVisible     = 0x10000000
-	wsTabStop     = 0x00010000
-	wsBorder      = 0x00800000
-	esAutoHScroll = 0x0080
-	bsOwnerDraw   = 0x0000000B
-	bsAutoCheck   = 0x00000003
-	bmGetCheck    = 0x00F0
-	bmSetCheck    = 0x00F1
+	wsOverlapped    = 0x00000000
+	wsCaption       = 0x00C00000
+	wsSysMenu       = 0x00080000
+	wsMinimizeBox   = 0x00020000
+	wsChild         = 0x40000000
+	wsVisible       = 0x10000000
+	wsTabStop       = 0x00010000
+	wsExControlPrnt = 0x00010000
+	esAutoHScroll   = 0x0080
+
 	wmCreate      = 0x0001
 	wmDestroy     = 0x0002
 	wmPaint       = 0x000F
 	wmClose       = 0x0010
+	wmEraseBkgnd  = 0x0014
+	wmSetCursor   = 0x0020
 	wmSetFont     = 0x0030
-	wmDrawItem    = 0x002B
+	wmKeyDown     = 0x0100
 	wmCommand     = 0x0111
 	wmCtlEdit     = 0x0133
-	wmCtlBtn      = 0x0135
-	wmCtlStatic   = 0x0138
+	wmMouseMove   = 0x0200
+	wmLButtonDown = 0x0201
+	wmLButtonUp   = 0x0202
+	wmDpiChanged  = 0x02E0
+	wmMouseLeave  = 0x02A3
 	wmAppProgress = 0x8001
 	wmAppDone     = 0x8002
-	swShow        = 5
-	swHide        = 0
 
-	idEditDir    = 101
-	idBtnBrowse  = 102
-	idChkDesktop = 103
-	idChkLaunch  = 104
-	idBtnPrimary = 105
-	idBtnRemove  = 106
-	idBtnCancel  = 107
-	idLblTitle   = 108
-	idLblSub     = 109
-	idLblFolder  = 110
-	idLblStatus  = 111
+	swShow      = 5
+	swHide      = 0
+	srcCopy     = 0x00CC0020
+	spiWorkArea = 0x0030
+
+	enSetFocus  = 0x0100
+	enKillFocus = 0x0200
+
+	vkReturn = 0x0D
+	vkEscape = 0x1B
+
+	idEditDir = 101
+
+	logicalClientW = 560
+	logicalClientH = 420
+)
+
+type hitID int
+
+const (
+	hitNone hitID = iota
+	hitInput
+	hitBrowse
+	hitChkDesk
+	hitChkLaunch
+	hitRemove
+	hitCancel
+	hitPrimary
 )
 
 type rect struct{ Left, Top, Right, Bottom int32 }
@@ -134,18 +162,250 @@ type paintStruct struct {
 	IncUpdate  int32
 	RgbReserve [32]byte
 }
-type drawItemStruct struct {
-	CtlType, CtlID, ItemID, ItemAction, ItemState uint32
-	HwndItem, Hdc                                 uintptr
-	RcItem                                        rect
-	ItemData                                      uintptr
-}
 type browseInfoW struct {
 	HwndOwner, PidlRoot uintptr
 	DisplayName, Title  *uint16
 	Flags               uint32
 	Fn, LParam          uintptr
 	Image               int32
+}
+type trackMouseEvt struct {
+	CbSize      uint32
+	DwFlags     uint32
+	HwndTrack   uintptr
+	DwHoverTime uint32
+}
+type bitmapInfoHeader struct {
+	BiSize          uint32
+	BiWidth         int32
+	BiHeight        int32
+	BiPlanes        uint16
+	BiBitCount      uint16
+	BiCompression   uint32
+	BiSizeImage     uint32
+	BiXPelsPerMeter int32
+	BiYPelsPerMeter int32
+	BiClrUsed       uint32
+	BiClrImportant  uint32
+}
+type bitmapInfo struct {
+	BmiHeader bitmapInfoHeader
+	BmiColors [1]uint32
+}
+
+type rgb struct{ r, g, b uint8 }
+
+var (
+	colBg           = rgb{0x14, 0x14, 0x16}
+	colCard         = rgb{0x1D, 0x1D, 0x22}
+	colCardBorder   = rgb{0x30, 0x30, 0x38}
+	colWell         = rgb{0x26, 0x26, 0x2C}
+	colWellBorder   = rgb{0x3C, 0x3C, 0x46}
+	colIconBg       = rgb{0x09, 0x09, 0x0B}
+	colDivider      = rgb{0x2C, 0x2C, 0x34}
+	colTrack        = rgb{0x2B, 0x2B, 0x33}
+	colBlue         = rgb{0x0A, 0x84, 0xFF}
+	colBlueHover    = rgb{0x29, 0x97, 0xFF}
+	colBluePress    = rgb{0x00, 0x6F, 0xDE}
+	colSecBtn       = rgb{0x2B, 0x2B, 0x32}
+	colSecBtnHover  = rgb{0x37, 0x37, 0x40}
+	colSecBtnPress  = rgb{0x23, 0x23, 0x29}
+	colSecBorder    = rgb{0x3F, 0x3F, 0x4A}
+	colDangerBg     = rgb{0x2B, 0x19, 0x1B}
+	colDangerHover  = rgb{0x3A, 0x20, 0x23}
+	colDangerPress  = rgb{0x24, 0x14, 0x16}
+	colDangerBorder = rgb{0x5A, 0x2A, 0x2F}
+	colGreen        = rgb{0x30, 0xD1, 0x58}
+	colGreenBg      = rgb{0x18, 0x36, 0x24}
+	colRed          = rgb{0xFF, 0x45, 0x3A}
+	colRedBg        = rgb{0x3B, 0x1C, 0x1E}
+	colWhite        = rgb{0xFF, 0xFF, 0xFF}
+)
+
+type canvas struct {
+	w, h int32
+	pix  []byte // BGRA top-down
+}
+
+func newCanvas(w, h int32, bg rgb) *canvas {
+	c := &canvas{w: w, h: h, pix: make([]byte, int(w)*int(h)*4)}
+	for i := 0; i < len(c.pix); i += 4 {
+		c.pix[i] = bg.b
+		c.pix[i+1] = bg.g
+		c.pix[i+2] = bg.r
+		c.pix[i+3] = 255
+	}
+	return c
+}
+
+func (c *canvas) blend(x, y int32, col rgb, alpha float64) {
+	if alpha <= 0 || x < 0 || y < 0 || x >= c.w || y >= c.h {
+		return
+	}
+	if alpha > 1 {
+		alpha = 1
+	}
+	idx := (int(y)*int(c.w) + int(x)) * 4
+	if alpha >= 0.999 {
+		c.pix[idx] = col.b
+		c.pix[idx+1] = col.g
+		c.pix[idx+2] = col.r
+		return
+	}
+	inv := 1 - alpha
+	c.pix[idx] = uint8(float64(c.pix[idx])*inv + float64(col.b)*alpha + 0.5)
+	c.pix[idx+1] = uint8(float64(c.pix[idx+1])*inv + float64(col.g)*alpha + 0.5)
+	c.pix[idx+2] = uint8(float64(c.pix[idx+2])*inv + float64(col.r)*alpha + 0.5)
+}
+
+func roundedRectSDF(px, py, x0, y0, x1, y1, r float64) float64 {
+	cx := (x0 + x1) * 0.5
+	cy := (y0 + y1) * 0.5
+	hw := (x1-x0)*0.5 - r
+	hh := (y1-y0)*0.5 - r
+	if hw < 0 {
+		hw = 0
+	}
+	if hh < 0 {
+		hh = 0
+	}
+	dx := math.Abs(px-cx) - hw
+	dy := math.Abs(py-cy) - hh
+	ax := math.Max(dx, 0)
+	ay := math.Max(dy, 0)
+	outside := math.Hypot(ax, ay)
+	inside := math.Min(math.Max(dx, dy), 0)
+	return outside + inside - r
+}
+
+func clampCov(d float64) float64 {
+	if d <= -0.75 {
+		return 1
+	}
+	if d >= 0.75 {
+		return 0
+	}
+	return 0.5 - d/1.5
+}
+
+func (c *canvas) fillRoundedRect(x0, y0, x1, y1, r int32, fill rgb) {
+	c.drawRoundedBox(x0, y0, x1, y1, r, fill, fill, 0)
+}
+
+func (c *canvas) drawRoundedBox(x0, y0, x1, y1, r int32, fill, border rgb, borderPx float64) {
+	if x1 <= x0 || y1 <= y0 {
+		return
+	}
+	maxR := math.Min(float64(x1-x0), float64(y1-y0)) * 0.5
+	rad := math.Min(float64(r), maxR)
+	sx := maxI32(0, x0-2)
+	ex := minI32(c.w-1, x1+2)
+	sy := maxI32(0, y0-2)
+	ey := minI32(c.h-1, y1+2)
+	fx0, fy0, fx1, fy1 := float64(x0), float64(y0), float64(x1), float64(y1)
+	for y := sy; y <= ey; y++ {
+		py := float64(y) + 0.5
+		for x := sx; x <= ex; x++ {
+			px := float64(x) + 0.5
+			d := roundedRectSDF(px, py, fx0, fy0, fx1, fy1, rad)
+			outerCov := clampCov(d)
+			if outerCov <= 0 {
+				continue
+			}
+			if borderPx <= 0 {
+				c.blend(x, y, fill, outerCov)
+				continue
+			}
+			innerCov := clampCov(d + borderPx)
+			if innerCov >= 0.999 {
+				c.blend(x, y, fill, 1)
+			} else {
+				c.blend(x, y, border, outerCov)
+				if innerCov > 0 {
+					c.blend(x, y, fill, innerCov)
+				}
+			}
+		}
+	}
+}
+
+func (c *canvas) fillRectSolid(x0, y0, x1, y1 int32, col rgb) {
+	sx := maxI32(0, x0)
+	ex := minI32(c.w, x1)
+	sy := maxI32(0, y0)
+	ey := minI32(c.h, y1)
+	for y := sy; y < ey; y++ {
+		for x := sx; x < ex; x++ {
+			c.blend(x, y, col, 1)
+		}
+	}
+}
+
+func (c *canvas) fillCircleRing(cx, cy, radius, stroke float64, fill, border rgb) {
+	sx := maxI32(0, int32(math.Floor(cx-radius-2)))
+	ex := minI32(c.w-1, int32(math.Ceil(cx+radius+2)))
+	sy := maxI32(0, int32(math.Floor(cy-radius-2)))
+	ey := minI32(c.h-1, int32(math.Ceil(cy+radius+2)))
+	for y := sy; y <= ey; y++ {
+		py := float64(y) + 0.5
+		for x := sx; x <= ex; x++ {
+			px := float64(x) + 0.5
+			d := math.Hypot(px-cx, py-cy) - radius
+			outerCov := clampCov(d)
+			if outerCov <= 0 {
+				continue
+			}
+			innerCov := clampCov(d + stroke)
+			c.blend(x, y, border, outerCov)
+			if innerCov > 0 {
+				c.blend(x, y, fill, innerCov)
+			}
+		}
+	}
+}
+
+func (c *canvas) drawSegment(x1, y1, x2, y2, thickness float64, col rgb) {
+	half := thickness * 0.5
+	sx := maxI32(0, int32(math.Floor(math.Min(x1, x2)-half-2)))
+	ex := minI32(c.w-1, int32(math.Ceil(math.Max(x1, x2)+half+2)))
+	sy := maxI32(0, int32(math.Floor(math.Min(y1, y2)-half-2)))
+	ey := minI32(c.h-1, int32(math.Ceil(math.Max(y1, y2)+half+2)))
+	dx, dy := x2-x1, y2-y1
+	lenSq := dx*dx + dy*dy
+	for y := sy; y <= ey; y++ {
+		py := float64(y) + 0.5
+		for x := sx; x <= ex; x++ {
+			px := float64(x) + 0.5
+			t := 0.0
+			if lenSq > 0 {
+				t = ((px-x1)*dx + (py-y1)*dy) / lenSq
+				if t < 0 {
+					t = 0
+				} else if t > 1 {
+					t = 1
+				}
+			}
+			dist := math.Hypot(px-(x1+t*dx), py-(y1+t*dy)) - half
+			cov := clampCov(dist)
+			if cov > 0 {
+				c.blend(x, y, col, cov)
+			}
+		}
+	}
+}
+
+func maxI32(a, b int32) int32 {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func minI32(a, b int32) int32 {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 type wizardState struct {
@@ -162,17 +422,23 @@ type wizardState struct {
 	installedExe string
 	launchAfter  bool
 	isUninstall  bool
-	titleFont    uintptr
-	subFont      uintptr
-	uiFont       uintptr
-	btnFont      uintptr
-	brushBg      uintptr
-	brushCard    uintptr
-	brushEdit    uintptr
 
-	ctlTitle, ctlSub, ctlFolderLbl, ctlEdit, ctlBrowse uintptr
-	ctlChkDesk, ctlChkLaunch, ctlStatus                uintptr
-	ctlPrimary, ctlRemove, ctlCancel                   uintptr
+	chkDesk     bool
+	chkLaunch   bool
+	editFocused bool
+	hover       hitID
+	pressed     hitID
+	tracking    bool
+
+	titleFont uintptr
+	subFont   uintptr
+	secFont   uintptr
+	uiFont    uintptr
+	btnFont   uintptr
+	hintFont  uintptr
+	doneFont  uintptr
+	brushEdit uintptr
+	ctlEdit   uintptr
 }
 
 var activeWiz *wizardState
@@ -190,15 +456,143 @@ func (w *wizardState) sc(px int32) int32 {
 	return (px*w.dpi + 48) / 96
 }
 
-func (w *wizardState) makeFont(pt int32, bold bool) uintptr {
-	weight := int32(400)
-	if bold {
-		weight = 600
+func (w *wizardState) scF(px float64) float64 {
+	if w.dpi <= 0 {
+		return px
 	}
-	h := -((pt * w.dpi) / 72)
+	return px * float64(w.dpi) / 96.0
+}
+
+func (w *wizardState) makeFont(ptX2 int32, weight int32) uintptr {
+	// ptX2 = font size in half-points (e.g. 19 -> 9.5pt) for crisp DPI scaling.
+	h := -((ptX2 * w.dpi + 72) / 144)
 	face, _ := syscall.UTF16PtrFromString("Segoe UI")
-	f, _, _ := createFontW.Call(uintptr(h), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 5, 0, uintptr(unsafe.Pointer(face)))
+	f, _, _ := createFontW.Call(uintptr(h), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 5 /* CLEARTYPE_QUALITY */, 0, uintptr(unsafe.Pointer(face)))
 	return f
+}
+
+func (w *wizardState) initFonts() {
+	for _, old := range []uintptr{w.titleFont, w.subFont, w.secFont, w.uiFont, w.btnFont, w.hintFont, w.doneFont} {
+		if old != 0 {
+			_, _, _ = deleteObject.Call(old)
+		}
+	}
+	w.titleFont = w.makeFont(30, 600) // 15pt SemiBold
+	w.subFont = w.makeFont(19, 400)   // 9.5pt Regular
+	w.secFont = w.makeFont(19, 600)   // 9.5pt SemiBold
+	w.uiFont = w.makeFont(20, 400)    // 10pt Regular
+	w.btnFont = w.makeFont(20, 600)   // 10pt SemiBold
+	w.hintFont = w.makeFont(17, 400)  // 8.5pt Regular
+	w.doneFont = w.makeFont(25, 600)  // 12.5pt SemiBold
+}
+
+func (w *wizardState) rectLogical(x, y, width, height int32) rect {
+	return rect{
+		Left:   w.sc(x),
+		Top:    w.sc(y),
+		Right:  w.sc(x + width),
+		Bottom: w.sc(y + height),
+	}
+}
+
+func (w *wizardState) buttonRect(id hitID) (rect, bool) {
+	switch id {
+	case hitInput:
+		if w.page == 0 {
+			return w.rectLogical(48, 158, 364, 36), true
+		}
+	case hitBrowse:
+		if w.page == 0 {
+			return w.rectLogical(422, 158, 90, 36), true
+		}
+	case hitChkDesk:
+		if w.page == 0 {
+			return w.rectLogical(48, 226, 464, 28), true
+		}
+	case hitChkLaunch:
+		if w.page == 0 && w.allowLaunch {
+			return w.rectLogical(48, 262, 464, 28), true
+		}
+	case hitRemove:
+		if w.page == 0 && w.existing.Found {
+			return w.rectLogical(28, 356, 108, 38), true
+		}
+	case hitCancel:
+		if w.page == 0 {
+			return w.rectLogical(290, 356, 104, 38), true
+		}
+	case hitPrimary:
+		if w.page == 0 {
+			return w.rectLogical(404, 356, 128, 38), true
+		}
+		if w.page >= 2 {
+			return w.rectLogical(364, 356, 168, 38), true
+		}
+	}
+	return rect{}, false
+}
+
+func inRect(rc rect, x, y int32) bool {
+	return x >= rc.Left && x < rc.Right && y >= rc.Top && y < rc.Bottom
+}
+
+func (w *wizardState) hitTest(x, y int32) hitID {
+	for _, id := range []hitID{hitPrimary, hitCancel, hitRemove, hitBrowse, hitChkDesk, hitChkLaunch, hitInput} {
+		if rc, ok := w.buttonRect(id); ok && inRect(rc, x, y) {
+			return id
+		}
+	}
+	return hitNone
+}
+
+func (w *wizardState) layoutEdit() {
+	if w.ctlEdit == 0 {
+		return
+	}
+	_, _, _ = sendMessageW.Call(w.ctlEdit, wmSetFont, w.uiFont, 0)
+	if w.page != 0 {
+		_, _, _ = showWindow.Call(w.ctlEdit, swHide)
+		return
+	}
+	editH := w.sc(20)
+	editY := w.sc(158) + (w.sc(36)-editH)/2 + w.sc(1)
+	_, _, _ = setWindowPos.Call(w.ctlEdit, 0, uintptr(w.sc(58)), uintptr(editY), uintptr(w.sc(344)), uintptr(editH), 0x0014 /* SWP_NOZORDER|SWP_NOACTIVATE */)
+	_, _, _ = showWindow.Call(w.ctlEdit, swShow)
+}
+
+func (w *wizardState) syncWindowDPI(center bool) {
+	cw, ch := w.sc(logicalClientW), w.sc(logicalClientH)
+	rc := rect{Left: 0, Top: 0, Right: cw, Bottom: ch}
+	style := uintptr(wsOverlapped | wsCaption | wsSysMenu | wsMinimizeBox)
+	if adjustWindowRectExForDpi.Find() == nil {
+		_, _, _ = adjustWindowRectExForDpi.Call(uintptr(unsafe.Pointer(&rc)), style, 0, wsExControlPrnt, uintptr(w.dpi))
+	} else {
+		_, _, _ = adjustWindowRectEx.Call(uintptr(unsafe.Pointer(&rc)), style, 0, wsExControlPrnt)
+	}
+	outerW := rc.Right - rc.Left
+	outerH := rc.Bottom - rc.Top
+
+	var flags uintptr = 0x0016 // SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+	var x, y int32
+	if center {
+		var wa rect
+		ok, _, _ := systemParametersInfoW.Call(spiWorkArea, 0, uintptr(unsafe.Pointer(&wa)), 0)
+		if ok == 0 {
+			sw, _, _ := getSystemMetrics.Call(0)
+			sh, _, _ := getSystemMetrics.Call(1)
+			wa = rect{0, 0, int32(sw), int32(sh)}
+		}
+		x = wa.Left + (wa.Right-wa.Left-outerW)/2
+		y = wa.Top + (wa.Bottom-wa.Top-outerH)/2
+		if x < wa.Left {
+			x = wa.Left
+		}
+		if y < wa.Top {
+			y = wa.Top
+		}
+		flags = 0x0014 // SWP_NOZORDER | SWP_NOACTIVATE
+	}
+	_, _, _ = setWindowPos.Call(w.hwnd, 0, uintptr(x), uintptr(y), uintptr(outerW), uintptr(outerH), flags)
 }
 
 func setCtlText(hwnd uintptr, text string) {
@@ -213,90 +607,283 @@ func getCtlText(hwnd uintptr) string {
 	return syscall.UTF16ToString(buf)
 }
 
-func createChild(class, text string, style uint32, x, y, width, height int32, parent uintptr, id uintptr, inst uintptr) uintptr {
-	c, _ := syscall.UTF16PtrFromString(class)
-	t, _ := syscall.UTF16PtrFromString(text)
-	h, _, _ := createWindowExW.Call(0, uintptr(unsafe.Pointer(c)), uintptr(unsafe.Pointer(t)),
-		uintptr(wsChild|wsVisible|style), uintptr(x), uintptr(y), uintptr(width), uintptr(height),
-		parent, id, inst, 0)
-	return h
+func drawTextRect(hdc uintptr, text string, rc rect, font uintptr, col rgb, flags uint32) {
+	oldFont, _, _ := selectObject.Call(hdc, font)
+	colorRef := uintptr(uint32(col.r) | (uint32(col.g) << 8) | (uint32(col.b) << 16))
+	_, _, _ = setTextColor.Call(hdc, colorRef)
+	lp, _ := syscall.UTF16PtrFromString(text)
+	r := rc
+	_, _, _ = drawTextW.Call(hdc, uintptr(unsafe.Pointer(lp)), ^uintptr(0), uintptr(unsafe.Pointer(&r)), uintptr(flags))
+	_, _, _ = selectObject.Call(hdc, oldFont)
 }
 
-func setFont(hwnd, font uintptr) {
-	_, _, _ = sendMessageW.Call(hwnd, wmSetFont, font, 1)
-}
-
-func showCtl(hwnd uintptr, visible bool) {
-	cmd := uintptr(swHide)
-	if visible {
-		cmd = swShow
-	}
-	_, _, _ = showWindow.Call(hwnd, cmd)
-}
-
-func (w *wizardState) applyPage() {
-	setup := w.page == 0
-	working := w.page == 1
-	done := w.page >= 2
-
-	showCtl(w.ctlFolderLbl, setup)
-	showCtl(w.ctlEdit, setup)
-	showCtl(w.ctlBrowse, setup)
-	showCtl(w.ctlChkDesk, setup)
-	showCtl(w.ctlChkLaunch, setup && w.allowLaunch)
-	showCtl(w.ctlStatus, working)
-	showCtl(w.ctlRemove, setup && w.existing.Found)
-	showCtl(w.ctlCancel, setup)
-
-	if setup {
+func (w *wizardState) headerText() (string, string) {
+	switch w.page {
+	case 0:
 		if w.existing.Found {
 			ver := w.existing.InstalledVersion
 			if ver == "" {
 				ver = "предыдущая"
 			}
-			setCtlText(w.ctlTitle, "GGStore уже установлен")
-			setCtlText(w.ctlSub, fmt.Sprintf("Найдена версия %s. Обновим до %s, сохранив ваш Apple Account и библиотеку.", ver, appVersion))
-			setCtlText(w.ctlPrimary, "Обновить")
-		} else {
-			setCtlText(w.ctlTitle, fmt.Sprintf("Установка GGStore %s", appVersion))
-			setCtlText(w.ctlSub, "Приложения из вашего Apple Account — на iPhone. Установка без прав администратора.")
-			setCtlText(w.ctlPrimary, "Установить")
+			return "GGStore уже установлен",
+				fmt.Sprintf("Найдена версия %s. Обновим до %s, сохранив ваш Apple Account и библиотеку.", ver, appVersion)
 		}
-		_, _, _ = enableWindow.Call(w.ctlPrimary, 1)
-		showCtl(w.ctlPrimary, true)
-	} else if working {
+		return fmt.Sprintf("Установка GGStore %s", appVersion),
+			"Приложения из вашего Apple Account — на iPhone.\nУстановка без прав администратора."
+	case 1:
 		if w.isUninstall {
-			setCtlText(w.ctlTitle, "Удаление GGStore…")
-			setCtlText(w.ctlSub, "Удаляем программу и ярлыки. Ваши файлы Apple Account остаются в безопасности.")
-		} else {
-			setCtlText(w.ctlTitle, fmt.Sprintf("Установка GGStore %s…", appVersion))
-			setCtlText(w.ctlSub, "Проверяем подлинность файлов и подготавливаем программу к работе.")
+			return "Удаление GGStore…", "Удаляем файлы программы и ярлыки. Ваши данные Apple Account сохраняются."
 		}
-		showCtl(w.ctlPrimary, false)
-	} else if done {
+		return fmt.Sprintf("Установка GGStore %s…", appVersion),
+			"Проверяем подлинность пакета (SHA-256) и настраиваем приложение."
+	case 2:
+		if w.isUninstall {
+			return "GGStore удалён", "Программа и системные ярлыки полностью удалены с этого компьютера."
+		}
+		return fmt.Sprintf("GGStore %s установлен", appVersion),
+			"Установка завершена. Вы можете сразу открыть приложение."
+	default:
+		return "Не удалось завершить", "Во время операции возникла ошибка. Подробности указаны ниже."
+	}
+}
+
+func (w *wizardState) primaryLabel() string {
+	switch w.page {
+	case 0:
+		if w.existing.Found {
+			return "Обновить"
+		}
+		return "Установить"
+	case 2:
+		if w.isUninstall {
+			return "Закрыть"
+		}
+		if w.allowLaunch {
+			return "Открыть GGStore"
+		}
+		return "Готово"
+	default:
+		return "Закрыть"
+	}
+}
+
+func (w *wizardState) paintButtonCanvas(c *canvas, id hitID, fill, hover, press, border rgb, rad int32) {
+	rc, ok := w.buttonRect(id)
+	if !ok {
+		return
+	}
+	bg := fill
+	if w.pressed == id && w.hover == id {
+		bg = press
+	} else if w.hover == id {
+		bg = hover
+	}
+	c.drawRoundedBox(rc.Left, rc.Top, rc.Right, rc.Bottom, rad, bg, border, w.scF(1))
+}
+
+func (w *wizardState) render() {
+	var ps paintStruct
+	hdc, _, _ := beginPaint.Call(w.hwnd, uintptr(unsafe.Pointer(&ps)))
+	defer endPaint.Call(w.hwnd, uintptr(unsafe.Pointer(&ps)))
+
+	var cr rect
+	_, _, _ = getClientRect.Call(w.hwnd, uintptr(unsafe.Pointer(&cr)))
+	cw, ch := cr.Right-cr.Left, cr.Bottom-cr.Top
+	if cw <= 0 || ch <= 0 {
+		return
+	}
+
+	c := newCanvas(cw, ch, colBg)
+	borderPx := w.scF(1)
+
+	// Header icon badge (58x58 rounded frame)
+	iconBox := w.rectLogical(28, 24, 58, 58)
+	c.drawRoundedBox(iconBox.Left, iconBox.Top, iconBox.Right, iconBox.Bottom, w.sc(14), colIconBg, colCardBorder, borderPx)
+
+	// Main card
+	card := w.rectLogical(28, 114, 504, 222)
+	c.drawRoundedBox(card.Left, card.Top, card.Right, card.Bottom, w.sc(14), colCard, colCardBorder, borderPx)
+
+	if w.page == 0 {
+		// Path input well
+		well, _ := w.buttonRect(hitInput)
+		wellBorder := colWellBorder
+		if w.editFocused {
+			wellBorder = colBlue
+		}
+		c.drawRoundedBox(well.Left, well.Top, well.Right, well.Bottom, w.sc(9), colWell, wellBorder, borderPx)
+
+		// Browse button
+		w.paintButtonCanvas(c, hitBrowse, colSecBtn, colSecBtnHover, colSecBtnPress, colSecBorder, w.sc(9))
+
+		// Card divider
+		c.fillRectSolid(w.sc(48), w.sc(211), w.sc(512), w.sc(211)+maxI32(1, w.sc(1)), colDivider)
+
+		// Checkboxes
+		w.paintCheckbox(c, hitChkDesk, w.chkDesk)
+		if w.allowLaunch {
+			w.paintCheckbox(c, hitChkLaunch, w.chkLaunch)
+		}
+
+		// Uninstall & Cancel buttons
+		w.paintButtonCanvas(c, hitRemove, colDangerBg, colDangerHover, colDangerPress, colDangerBorder, w.sc(9))
+		w.paintButtonCanvas(c, hitCancel, colSecBtn, colSecBtnHover, colSecBtnPress, colSecBorder, w.sc(9))
+		w.paintButtonCanvas(c, hitPrimary, colBlue, colBlueHover, colBluePress, colBlue, w.sc(9))
+	} else if w.page == 1 {
+		// Progress pill track & fill
+		track := w.rectLogical(48, 218, 464, 10)
+		c.fillRoundedRect(track.Left, track.Top, track.Right, track.Bottom, w.sc(5), colTrack)
+		w.mu.Lock()
+		pct := w.progress
+		w.mu.Unlock()
+		if pct < 0 {
+			pct = 0
+		} else if pct > 100 {
+			pct = 100
+		}
+		if pct > 0 {
+			fillW := ((track.Right - track.Left) * int32(pct)) / 100
+			if fillW < w.sc(10) {
+				fillW = w.sc(10)
+			}
+			c.fillRoundedRect(track.Left, track.Top, track.Left+fillW, track.Bottom, w.sc(5), colBlue)
+		}
+	} else {
+		// Done or Error badge inside card
+		cx := w.scF(280)
+		cy := w.scF(166)
+		rad := w.scF(22)
+		if w.page == 2 {
+			c.fillCircleRing(cx, cy, rad, w.scF(1.5), colGreenBg, colGreen)
+			c.drawSegment(w.scF(270), w.scF(167), w.scF(277), w.scF(174), w.scF(2.6), colGreen)
+			c.drawSegment(w.scF(277), w.scF(174), w.scF(291), w.scF(158), w.scF(2.6), colGreen)
+			w.paintButtonCanvas(c, hitPrimary, colBlue, colBlueHover, colBluePress, colBlue, w.sc(9))
+		} else {
+			c.fillCircleRing(cx, cy, rad, w.scF(1.5), colRedBg, colRed)
+			c.drawSegment(w.scF(272), w.scF(158), w.scF(288), w.scF(174), w.scF(2.6), colRed)
+			c.drawSegment(w.scF(288), w.scF(158), w.scF(272), w.scF(174), w.scF(2.6), colRed)
+			w.paintButtonCanvas(c, hitPrimary, colSecBtn, colSecBtnHover, colSecBtnPress, colSecBorder, w.sc(9))
+		}
+	}
+
+	// Blit canvas into offscreen memory DC, draw icon & ClearType text, then BitBlt to screen
+	memDC, _, _ := createCompatibleDC.Call(hdc)
+	defer deleteDC.Call(memDC)
+	bmp, _, _ := createCompatibleBitmap.Call(hdc, uintptr(cw), uintptr(ch))
+	defer deleteObject.Call(bmp)
+	oldBmp, _, _ := selectObject.Call(memDC, bmp)
+	defer selectObject.Call(memDC, oldBmp)
+
+	bmi := bitmapInfo{
+		BmiHeader: bitmapInfoHeader{
+			BiSize:     uint32(unsafe.Sizeof(bitmapInfoHeader{})),
+			BiWidth:    cw,
+			BiHeight:   -ch, // top-down
+			BiPlanes:   1,
+			BiBitCount: 32,
+		},
+	}
+	_, _, _ = setDIBitsToDevice.Call(memDC, 0, 0, uintptr(cw), uintptr(ch), 0, 0, 0, uintptr(ch),
+		uintptr(unsafe.Pointer(&c.pix[0])), uintptr(unsafe.Pointer(&bmi)), 0)
+
+	// Draw GGStore icon centered inside the header badge
+	if w.hIcon != 0 {
+		iconSize := w.sc(46)
+		_, _, _ = drawIconEx.Call(memDC, uintptr(w.sc(28)+(w.sc(58)-iconSize)/2), uintptr(w.sc(24)+(w.sc(58)-iconSize)/2),
+			w.hIcon, uintptr(iconSize), uintptr(iconSize), 0, 0, 3)
+	}
+
+	_, _, _ = setBkMode.Call(memDC, 1 /* TRANSPARENT */)
+	title, sub := w.headerText()
+	drawTextRect(memDC, title, w.rectLogical(102, 22, 430, 30), w.titleFont, rgb{0xF5, 0xF5, 0xF7}, 0x0820 /* DT_LEFT|DT_SINGLELINE|DT_NOPREFIX */)
+	drawTextRect(memDC, sub, w.rectLogical(102, 54, 430, 48), w.subFont, rgb{0xA1, 0xA1, 0xAA}, 0x0810 /* DT_LEFT|DT_WORDBREAK|DT_NOPREFIX */)
+
+	if w.page == 0 {
+		drawTextRect(memDC, "Папка установки", w.rectLogical(48, 132, 300, 22), w.secFont, rgb{0xE5, 0xE5, 0xEA}, 0x0820)
+		if rc, ok := w.buttonRect(hitBrowse); ok {
+			drawTextRect(memDC, "Обзор…", rc, w.btnFont, rgb{0xF5, 0xF5, 0xF7}, 0x0825)
+		}
+		drawTextRect(memDC, "Создать ярлык на рабочем столе", w.rectLogical(78, 226, 434, 28), w.uiFont, rgb{0xF5, 0xF5, 0xF7}, 0x0824)
+		if w.allowLaunch {
+			drawTextRect(memDC, "Запустить GGStore после установки", w.rectLogical(78, 262, 434, 28), w.uiFont, rgb{0xF5, 0xF5, 0xF7}, 0x0824)
+		}
+		foot := "Установка выполняется в профиль текущего пользователя без прав администратора."
+		if w.existing.Found {
+			foot = "Ваши файлы сессии Apple Account, история устройств и кэш IPA не затрагиваются."
+		}
+		drawTextRect(memDC, foot, w.rectLogical(48, 302, 464, 20), w.hintFont, rgb{0x8E, 0x8E, 0x93}, 0x0820)
+
+		if rc, ok := w.buttonRect(hitRemove); ok {
+			drawTextRect(memDC, "Удалить", rc, w.btnFont, rgb{0xFF, 0x69, 0x61}, 0x0825)
+		}
+		if rc, ok := w.buttonRect(hitCancel); ok {
+			drawTextRect(memDC, "Отмена", rc, w.uiFont, rgb{0xE5, 0xE5, 0xEA}, 0x0825)
+		}
+		if rc, ok := w.buttonRect(hitPrimary); ok {
+			drawTextRect(memDC, w.primaryLabel(), rc, w.btnFont, colWhite, 0x0825)
+		}
+	} else if w.page == 1 {
+		w.mu.Lock()
+		pct := w.progress
+		st := w.statusText
+		w.mu.Unlock()
+		drawTextRect(memDC, st, w.rectLogical(48, 182, 404, 26), w.secFont, rgb{0xF5, 0xF5, 0xF7}, 0x0820)
+		drawTextRect(memDC, fmt.Sprintf("%d%%", pct), w.rectLogical(452, 182, 60, 26), w.secFont, colBlue, 0x0822 /* DT_RIGHT|DT_SINGLELINE|DT_NOPREFIX */)
+		drawTextRect(memDC, "Не закрывайте окно до завершения проверки подлинности и копирования файлов.",
+			w.rectLogical(48, 242, 464, 42), w.hintFont, rgb{0x8E, 0x8E, 0x93}, 0x0810)
+	} else {
+		var heading, body string
 		if w.page == 2 {
 			if w.isUninstall {
-				setCtlText(w.ctlTitle, "GGStore удалён")
-				setCtlText(w.ctlSub, "Программа и ярлыки успешно удалены с этого компьютера.")
-				setCtlText(w.ctlPrimary, "Закрыть")
+				heading = "Удаление завершено"
+				body = "GGStore, запись в списке программ Windows и ярлыки удалены."
 			} else {
-				setCtlText(w.ctlTitle, fmt.Sprintf("GGStore %s установлен", appVersion))
-				setCtlText(w.ctlSub, "Всё готово к работе. Вы можете сразу открыть приложение.")
-				if w.allowLaunch {
-					setCtlText(w.ctlPrimary, "Открыть GGStore")
-				} else {
-					setCtlText(w.ctlPrimary, "Готово")
-				}
+				heading = "Готово к запуску"
+				body = fmt.Sprintf("Папка установки:\n%s", filepath.Dir(w.installedExe))
 			}
 		} else {
-			setCtlText(w.ctlTitle, "Не удалось завершить")
-			setCtlText(w.ctlSub, w.statusText)
-			setCtlText(w.ctlPrimary, "Закрыть")
+			w.mu.Lock()
+			errMsg := w.statusText
+			w.mu.Unlock()
+			heading = "Ошибка операции"
+			body = errMsg
 		}
-		_, _, _ = enableWindow.Call(w.ctlPrimary, 1)
-		showCtl(w.ctlPrimary, true)
+		drawTextRect(memDC, heading, w.rectLogical(48, 200, 464, 28), w.doneFont, rgb{0xF5, 0xF5, 0xF7}, 0x0821 /* DT_CENTER|DT_SINGLELINE|DT_NOPREFIX */)
+		drawTextRect(memDC, body, w.rectLogical(52, 232, 456, 86), w.subFont, rgb{0xA1, 0xA1, 0xAA}, 0x0811 /* DT_CENTER|DT_WORDBREAK|DT_NOPREFIX */)
+		if rc, ok := w.buttonRect(hitPrimary); ok {
+			drawTextRect(memDC, w.primaryLabel(), rc, w.btnFont, colWhite, 0x0825)
+		}
 	}
-	_, _, _ = invalidateRect.Call(w.hwnd, 0, 1)
+
+	_, _, _ = bitBlt.Call(hdc, 0, 0, uintptr(cw), uintptr(ch), memDC, 0, 0, srcCopy)
+}
+
+func (w *wizardState) paintCheckbox(c *canvas, id hitID, checked bool) {
+	rc, ok := w.buttonRect(id)
+	if !ok {
+		return
+	}
+	sz := w.sc(18)
+	bx := rc.Left
+	by := rc.Top + (rc.Bottom-rc.Top-sz)/2
+	if checked {
+		fill := colBlue
+		if w.hover == id {
+			fill = colBlueHover
+		}
+		c.drawRoundedBox(bx, by, bx+sz, by+sz, w.sc(5), fill, fill, w.scF(1))
+		// Crisp white checkmark vector inside box
+		fx, fy := float64(bx), float64(by)
+		fsz := float64(sz)
+		c.drawSegment(fx+fsz*0.24, fy+fsz*0.52, fx+fsz*0.43, fy+fsz*0.72, w.scF(2.1), colWhite)
+		c.drawSegment(fx+fsz*0.43, fy+fsz*0.72, fx+fsz*0.78, fy+fsz*0.30, w.scF(2.1), colWhite)
+	} else {
+		border := rgb{0x4E, 0x4E, 0x58}
+		if w.hover == id {
+			border = rgb{0x72, 0x72, 0x80}
+		}
+		c.drawRoundedBox(bx, by, bx+sz, by+sz, w.sc(5), colWell, border, w.scF(1.2))
+	}
 }
 
 func (w *wizardState) browseFolder() {
@@ -325,20 +912,18 @@ func (w *wizardState) browseFolder() {
 
 func (w *wizardState) startInstall() {
 	targetDir := getCtlText(w.ctlEdit)
-	deskChecked, _, _ := sendMessageW.Call(w.ctlChkDesk, bmGetCheck, 0, 0)
-	launchChecked, _, _ := sendMessageW.Call(w.ctlChkLaunch, bmGetCheck, 0, 0)
-	w.launchAfter = w.allowLaunch && launchChecked == 1
+	w.launchAfter = w.allowLaunch && w.chkLaunch
 	w.isUninstall = false
 	w.page = 1
 	w.progress = 5
 	w.statusText = "Подготовка установки…"
-	setCtlText(w.ctlStatus, w.statusText)
-	w.applyPage()
+	w.layoutEdit()
+	_, _, _ = invalidateRect.Call(w.hwnd, 0, 0)
 
 	go func() {
 		installedExe, err := performInstall(installOptions{
 			TargetDir:     targetDir,
-			CreateDesktop: deskChecked == 1,
+			CreateDesktop: w.chkDesk,
 			LaunchAfter:   false,
 			SkipSystem:    w.skipSystem,
 			ProgressCallback: func(pct int, text string) {
@@ -368,8 +953,8 @@ func (w *wizardState) startUninstall() {
 	w.page = 1
 	w.progress = 35
 	w.statusText = "Удаление GGStore…"
-	setCtlText(w.ctlStatus, w.statusText)
-	w.applyPage()
+	w.layoutEdit()
+	_, _, _ = invalidateRect.Call(w.hwnd, 0, 0)
 
 	go func() {
 		err := performUninstallExisting(w.existing)
@@ -384,6 +969,44 @@ func (w *wizardState) startUninstall() {
 		}
 		_, _, _ = postMessageW.Call(w.hwnd, wmAppDone, ok, 0)
 	}()
+}
+
+func (w *wizardState) triggerAction(id hitID) {
+	switch id {
+	case hitInput:
+		_, _, _ = setFocus.Call(w.ctlEdit)
+	case hitBrowse:
+		if w.page == 0 {
+			w.browseFolder()
+		}
+	case hitChkDesk:
+		if w.page == 0 {
+			w.chkDesk = !w.chkDesk
+			_, _, _ = invalidateRect.Call(w.hwnd, 0, 0)
+		}
+	case hitChkLaunch:
+		if w.page == 0 && w.allowLaunch {
+			w.chkLaunch = !w.chkLaunch
+			_, _, _ = invalidateRect.Call(w.hwnd, 0, 0)
+		}
+	case hitRemove:
+		if w.page == 0 && w.existing.Found {
+			w.startUninstall()
+		}
+	case hitCancel:
+		if w.page == 0 {
+			_, _, _ = destroyWindow.Call(w.hwnd)
+		}
+	case hitPrimary:
+		if w.page == 0 {
+			w.startInstall()
+		} else if w.page >= 2 {
+			if w.page == 2 && !w.isUninstall && w.allowLaunch && w.installedExe != "" {
+				_ = launchInstalledApp(w.installedExe)
+			}
+			_, _, _ = destroyWindow.Call(w.hwnd)
+		}
+	}
 }
 
 func wndProc(hwnd, message, wParam, lParam uintptr) uintptr {
@@ -403,171 +1026,124 @@ func wndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 		dark := int32(1)
 		_, _, _ = dwmSetWindowAttribute.Call(hwnd, 20, uintptr(unsafe.Pointer(&dark)), 4)
 
-		w.titleFont = w.makeFont(14, true)
-		w.subFont = w.makeFont(9, false)
-		w.uiFont = w.makeFont(9, false)
-		w.btnFont = w.makeFont(9, true)
-		w.brushBg, _, _ = createSolidBrush.Call(0x00161414)
-		w.brushCard, _, _ = createSolidBrush.Call(0x00221e1e)
-		w.brushEdit, _, _ = createSolidBrush.Call(0x001b1818)
+		w.initFonts()
+		w.brushEdit, _, _ = createSolidBrush.Call(0x002C2626) // BGR of #26262C
 
 		inst, _, _ := getModuleHandleW.Call(0)
-		w.hIcon, _, _ = loadImageW.Call(inst, 1, 1 /* IMAGE_ICON */, uintptr(w.sc(48)), uintptr(w.sc(48)), 0)
+		iconSize := w.sc(64)
+		w.hIcon, _, _ = loadImageW.Call(inst, 1, 1 /* IMAGE_ICON */, uintptr(iconSize), uintptr(iconSize), 0)
 
-		w.ctlTitle = createChild("STATIC", "", 0, w.sc(84), w.sc(26), w.sc(440), w.sc(28), hwnd, idLblTitle, inst)
-		setFont(w.ctlTitle, w.titleFont)
-		w.ctlSub = createChild("STATIC", "", 0, w.sc(84), w.sc(56), w.sc(444), w.sc(40), hwnd, idLblSub, inst)
-		setFont(w.ctlSub, w.subFont)
+		clsEdit, _ := syscall.UTF16PtrFromString("EDIT")
+		txtEdit, _ := syscall.UTF16PtrFromString(w.existing.InstallDir)
+		w.ctlEdit, _, _ = createWindowExW.Call(0, uintptr(unsafe.Pointer(clsEdit)), uintptr(unsafe.Pointer(txtEdit)),
+			uintptr(wsChild|wsVisible|wsTabStop|esAutoHScroll), 0, 0, 100, 20, hwnd, idEditDir, inst, 0)
 
-		w.ctlFolderLbl = createChild("STATIC", "Папка установки:", 0, w.sc(28), w.sc(126), w.sc(200), w.sc(20), hwnd, idLblFolder, inst)
-		setFont(w.ctlFolderLbl, w.uiFont)
-		w.ctlEdit = createChild("EDIT", w.existing.InstallDir, wsBorder|wsTabStop|esAutoHScroll, w.sc(28), w.sc(150), w.sc(406), w.sc(30), hwnd, idEditDir, inst)
-		setFont(w.ctlEdit, w.uiFont)
-		w.ctlBrowse = createChild("BUTTON", "Обзор…", bsOwnerDraw|wsTabStop, w.sc(442), w.sc(150), w.sc(90), w.sc(30), hwnd, idBtnBrowse, inst)
-		setFont(w.ctlBrowse, w.uiFont)
-
-		w.ctlChkDesk = createChild("BUTTON", "Создать ярлык на рабочем столе", bsAutoCheck|wsTabStop, w.sc(28), w.sc(198), w.sc(320), w.sc(24), hwnd, idChkDesktop, inst)
-		setFont(w.ctlChkDesk, w.uiFont)
-		_, _, _ = sendMessageW.Call(w.ctlChkDesk, bmSetCheck, 1, 0)
-
-		w.ctlChkLaunch = createChild("BUTTON", "Запустить GGStore после установки", bsAutoCheck|wsTabStop, w.sc(28), w.sc(228), w.sc(320), w.sc(24), hwnd, idChkLaunch, inst)
-		setFont(w.ctlChkLaunch, w.uiFont)
-		_, _, _ = sendMessageW.Call(w.ctlChkLaunch, bmSetCheck, 1, 0)
-
-		w.ctlStatus = createChild("STATIC", "", 0, w.sc(28), w.sc(150), w.sc(504), w.sc(24), hwnd, idLblStatus, inst)
-		setFont(w.ctlStatus, w.uiFont)
-
-		w.ctlRemove = createChild("BUTTON", "Удалить", bsOwnerDraw|wsTabStop, w.sc(28), w.sc(322), w.sc(104), w.sc(36), hwnd, idBtnRemove, inst)
-		setFont(w.ctlRemove, w.uiFont)
-		w.ctlCancel = createChild("BUTTON", "Отмена", bsOwnerDraw|wsTabStop, w.sc(296), w.sc(322), w.sc(104), w.sc(36), hwnd, idBtnCancel, inst)
-		setFont(w.ctlCancel, w.uiFont)
-		w.ctlPrimary = createChild("BUTTON", "Установить", bsOwnerDraw|wsTabStop, w.sc(410), w.sc(322), w.sc(122), w.sc(36), hwnd, idBtnPrimary, inst)
-		setFont(w.ctlPrimary, w.btnFont)
-
-		w.applyPage()
+		w.syncWindowDPI(true)
+		w.layoutEdit()
 		return 0
 
-	case wmCtlStatic, wmCtlBtn:
-		_, _, _ = setBkMode.Call(wParam, 1 /* TRANSPARENT */)
-		if lParam == w.ctlSub || lParam == w.ctlFolderLbl || lParam == w.ctlStatus {
-			_, _, _ = setTextColor.Call(wParam, 0x00AAA1A1)
-		} else {
-			_, _, _ = setTextColor.Call(wParam, 0x00F7F2F2)
+	case wmDpiChanged:
+		newDpi := int32(wParam & 0xFFFF)
+		if newDpi > 0 {
+			w.dpi = newDpi
+			w.initFonts()
+			inst, _, _ := getModuleHandleW.Call(0)
+			iconSize := w.sc(64)
+			w.hIcon, _, _ = loadImageW.Call(inst, 1, 1, uintptr(iconSize), uintptr(iconSize), 0)
+			w.syncWindowDPI(false)
+			w.layoutEdit()
+			_, _, _ = invalidateRect.Call(hwnd, 0, 0)
 		}
-		return w.brushBg
+		return 0
 
-	case wmCtlEdit:
-		_, _, _ = setBkMode.Call(wParam, 2 /* OPAQUE */)
-		_, _, _ = setTextColor.Call(wParam, 0x00F7F2F2)
-		return w.brushEdit
-
-	case wmDrawItem:
-		var dis drawItemStruct
-		if lParam == 0 || windows.ReadProcessMemory(windows.CurrentProcess(), lParam, (*byte)(unsafe.Pointer(&dis)), unsafe.Sizeof(dis), nil) != nil {
-			return 0
-		}
-		bg := uintptr(0x00322C2C)
-		if dis.CtlID == idBtnPrimary {
-			bg = 0x00FF840A
-			if w.page == 3 || (w.page == 2 && w.isUninstall) {
-				bg = 0x00322C2C
-			} else if dis.ItemState&1 != 0 {
-				bg = 0x00DF7000
-			}
-		} else if dis.CtlID == idBtnRemove {
-			bg = 0x00332424
-		}
-		br, _, _ := createSolidBrush.Call(bg)
-		pen, _, _ := createPen.Call(0, 1, bg)
-		oldBr, _, _ := selectObject.Call(dis.Hdc, br)
-		oldPen, _, _ := selectObject.Call(dis.Hdc, pen)
-		r := w.sc(8)
-		_, _, _ = roundRect.Call(dis.Hdc, uintptr(dis.RcItem.Left), uintptr(dis.RcItem.Top), uintptr(dis.RcItem.Right), uintptr(dis.RcItem.Bottom), uintptr(r), uintptr(r))
-		_, _, _ = selectObject.Call(dis.Hdc, oldBr)
-		_, _, _ = selectObject.Call(dis.Hdc, oldPen)
-		_, _, _ = deleteObject.Call(br)
-		_, _, _ = deleteObject.Call(pen)
-
-		_, _, _ = setBkMode.Call(dis.Hdc, 1)
-		if dis.CtlID == idBtnRemove {
-			_, _, _ = setTextColor.Call(dis.Hdc, 0x005A5AFF)
-		} else {
-			_, _, _ = setTextColor.Call(dis.Hdc, 0x00FFFFFF)
-		}
-		label := getCtlText(dis.HwndItem)
-		lp, _ := syscall.UTF16PtrFromString(label)
-		rc := dis.RcItem
-		_, _, _ = drawTextW.Call(dis.Hdc, uintptr(unsafe.Pointer(lp)), ^uintptr(0), uintptr(unsafe.Pointer(&rc)), 0x25 /* DT_CENTER|DT_VCENTER|DT_SINGLELINE */)
+	case wmEraseBkgnd:
 		return 1
 
 	case wmPaint:
-		var ps paintStruct
-		hdc, _, _ := beginPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
-		_, _, _ = fillRect.Call(hdc, uintptr(unsafe.Pointer(&ps.RcPaint)), w.brushBg)
-		// Paint top brand icon
-		if w.hIcon != 0 {
-			_, _, _ = drawIconEx.Call(hdc, uintptr(w.sc(24)), uintptr(w.sc(24)), w.hIcon, uintptr(w.sc(48)), uintptr(w.sc(48)), 0, 0, 3)
-		}
-		// Paint divider line
-		divRc := rect{Left: w.sc(28), Top: w.sc(108), Right: w.sc(532), Bottom: w.sc(109)}
-		divBr, _, _ := createSolidBrush.Call(0x00302A2A)
-		_, _, _ = fillRect.Call(hdc, uintptr(unsafe.Pointer(&divRc)), divBr)
-		_, _, _ = deleteObject.Call(divBr)
-		// Paint progress bar on working page
-		if w.page == 1 {
-			w.mu.Lock()
-			pct := w.progress
-			w.mu.Unlock()
-			track := rect{Left: w.sc(28), Top: w.sc(184), Right: w.sc(532), Bottom: w.sc(194)}
-			trBr, _, _ := createSolidBrush.Call(0x00322C2C)
-			_, _, _ = fillRect.Call(hdc, uintptr(unsafe.Pointer(&track)), trBr)
-			_, _, _ = deleteObject.Call(trBr)
-			if pct > 0 {
-				if pct > 100 {
-					pct = 100
-				}
-				fillW := ((track.Right - track.Left) * int32(pct)) / 100
-				fill := rect{Left: track.Left, Top: track.Top, Right: track.Left + fillW, Bottom: track.Bottom}
-				flBr, _, _ := createSolidBrush.Call(0x00FF840A)
-				_, _, _ = fillRect.Call(hdc, uintptr(unsafe.Pointer(&fill)), flBr)
-				_, _, _ = deleteObject.Call(flBr)
-			}
-		}
-		_, _, _ = endPaint.Call(hwnd, uintptr(unsafe.Pointer(&ps)))
+		w.render()
 		return 0
+
+	case wmCtlEdit:
+		_, _, _ = setBkMode.Call(wParam, 2 /* OPAQUE */)
+		_, _, _ = setTextColor.Call(wParam, 0x00F7F5F5) // BGR of #F5F5F7
+		return w.brushEdit
 
 	case wmCommand:
 		id := uint16(wParam & 0xFFFF)
-		switch id {
-		case idBtnBrowse:
-			w.browseFolder()
-		case idBtnCancel:
-			if w.page == 0 {
-				_, _, _ = destroyWindow.Call(hwnd)
+		code := uint16((wParam >> 16) & 0xFFFF)
+		if id == idEditDir && (code == enSetFocus || code == enKillFocus) {
+			w.editFocused = code == enSetFocus
+			_, _, _ = invalidateRect.Call(hwnd, 0, 0)
+		}
+		return 0
+
+	case wmMouseMove:
+		if !w.tracking {
+			tme := trackMouseEvt{CbSize: uint32(unsafe.Sizeof(trackMouseEvt{})), DwFlags: 0x02 /* TME_LEAVE */, HwndTrack: hwnd}
+			_, _, _ = trackMouseEvent.Call(uintptr(unsafe.Pointer(&tme)))
+			w.tracking = true
+		}
+		mx := int32(int16(lParam & 0xFFFF))
+		my := int32(int16((lParam >> 16) & 0xFFFF))
+		h := w.hitTest(mx, my)
+		if h != w.hover {
+			w.hover = h
+			_, _, _ = invalidateRect.Call(hwnd, 0, 0)
+		}
+		return 0
+
+	case wmMouseLeave:
+		w.tracking = false
+		if w.hover != hitNone {
+			w.hover = hitNone
+			_, _, _ = invalidateRect.Call(hwnd, 0, 0)
+		}
+		return 0
+
+	case wmSetCursor:
+		if (lParam & 0xFFFF) == 1 /* HTCLIENT */ {
+			switch w.hover {
+			case hitBrowse, hitChkDesk, hitChkLaunch, hitRemove, hitCancel, hitPrimary:
+				hand, _, _ := loadCursorW.Call(0, 32649 /* IDC_HAND */)
+				_, _, _ = setCursor.Call(hand)
+				return 1
+			case hitInput:
+				ibeam, _, _ := loadCursorW.Call(0, 32513 /* IDC_IBEAM */)
+				_, _, _ = setCursor.Call(ibeam)
+				return 1
 			}
-		case idBtnRemove:
-			if w.page == 0 && w.existing.Found {
-				w.startUninstall()
-			}
-		case idBtnPrimary:
-			if w.page == 0 {
-				w.startInstall()
-			} else if w.page >= 2 {
-				if w.page == 2 && !w.isUninstall && w.allowLaunch && w.installedExe != "" {
-					_ = launchInstalledApp(w.installedExe)
-				}
-				_, _, _ = destroyWindow.Call(hwnd)
-			}
+		}
+
+	case wmLButtonDown:
+		mx := int32(int16(lParam & 0xFFFF))
+		my := int32(int16((lParam >> 16) & 0xFFFF))
+		h := w.hitTest(mx, my)
+		w.pressed = h
+		w.hover = h
+		if h != hitNone {
+			_, _, _ = setCapture.Call(hwnd)
+			_, _, _ = invalidateRect.Call(hwnd, 0, 0)
+		}
+		return 0
+
+	case wmLButtonUp:
+		if w.pressed != hitNone {
+			_, _, _ = releaseCapture.Call()
+		}
+		mx := int32(int16(lParam & 0xFFFF))
+		my := int32(int16((lParam >> 16) & 0xFFFF))
+		h := w.hitTest(mx, my)
+		wasPressed := w.pressed
+		w.pressed = hitNone
+		w.hover = h
+		_, _, _ = invalidateRect.Call(hwnd, 0, 0)
+		if wasPressed != hitNone && h == wasPressed {
+			w.triggerAction(h)
 		}
 		return 0
 
 	case wmAppProgress:
-		w.mu.Lock()
-		text := w.statusText
-		w.mu.Unlock()
-		setCtlText(w.ctlStatus, text)
-		barRc := rect{Left: w.sc(28), Top: w.sc(180), Right: w.sc(532), Bottom: w.sc(200)}
-		_, _, _ = invalidateRect.Call(hwnd, uintptr(unsafe.Pointer(&barRc)), 0)
+		_, _, _ = invalidateRect.Call(hwnd, 0, 0)
 		return 0
 
 	case wmAppDone:
@@ -577,12 +1153,13 @@ func wndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 		} else {
 			w.page = 3
 		}
-		w.applyPage()
+		w.layoutEdit()
+		_, _, _ = invalidateRect.Call(hwnd, 0, 0)
 		return 0
 
 	case wmClose:
 		if w.page == 1 {
-			return 0 // Do not interrupt active install/swap
+			return 0
 		}
 		_, _, _ = destroyWindow.Call(hwnd)
 		return 0
@@ -599,6 +1176,10 @@ func runWizard(targetOverride string, allowLaunch, skipSystem bool) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
+	if setProcessDpiCtx.Find() == nil {
+		_, _, _ = setProcessDpiCtx.Call(^uintptr(3)) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
+	}
+
 	existing := detectExistingInstall()
 	if targetOverride != "" {
 		existing.InstallDir = targetOverride
@@ -608,6 +1189,8 @@ func runWizard(targetOverride string, allowLaunch, skipSystem bool) error {
 		existing:    existing,
 		allowLaunch: allowLaunch,
 		skipSystem:  skipSystem,
+		chkDesk:     true,
+		chkLaunch:   true,
 	}
 
 	inst, _, _ := getModuleHandleW.Call(0)
@@ -630,16 +1213,10 @@ func runWizard(targetOverride string, allowLaunch, skipSystem bool) error {
 		return err
 	}
 
-	sw, _, _ := getSystemMetrics.Call(0)
-	sh, _, _ := getSystemMetrics.Call(1)
-	winW, winH := int32(564), int32(408)
-	x := (int32(sw) - winW) / 2
-	y := (int32(sh) - winH) / 2
-
 	title, _ := syscall.UTF16PtrFromString("Установка GGStore")
 	style := uintptr(wsOverlapped | wsCaption | wsSysMenu | wsMinimizeBox)
-	hwnd, _, err := createWindowExW.Call(0x00010000 /* WS_EX_CONTROLPARENT */, uintptr(unsafe.Pointer(clsName)),
-		uintptr(unsafe.Pointer(title)), style, uintptr(x), uintptr(y), uintptr(winW), uintptr(winH),
+	hwnd, _, err := createWindowExW.Call(wsExControlPrnt, uintptr(unsafe.Pointer(clsName)),
+		uintptr(unsafe.Pointer(title)), style, 100, 100, logicalClientW, logicalClientH,
 		0, 0, inst, 0)
 	if hwnd == 0 {
 		return err
@@ -653,6 +1230,24 @@ func runWizard(targetOverride string, allowLaunch, skipSystem bool) error {
 		if int32(r) <= 0 {
 			break
 		}
+		if m.Message == wmKeyDown {
+			if m.WParam == vkReturn {
+				if activeWiz.page == 0 || activeWiz.page >= 2 {
+					activeWiz.triggerAction(hitPrimary)
+					continue
+				}
+			} else if m.WParam == vkEscape {
+				if activeWiz.page == 0 {
+					activeWiz.triggerAction(hitCancel)
+					continue
+				} else if activeWiz.page >= 2 {
+					activeWiz.triggerAction(hitPrimary)
+					continue
+				}
+			}
+		}
+		focused, _, _ := getFocus.Call()
+		_ = focused
 		_, _, _ = translateMessage.Call(uintptr(unsafe.Pointer(&m)))
 		_, _, _ = dispatchMessageW.Call(uintptr(unsafe.Pointer(&m)))
 	}
