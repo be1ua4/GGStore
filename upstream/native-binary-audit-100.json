@@ -1266,8 +1266,8 @@
     {
       "scope": "installer",
       "path": "dist/GGStore-Setup.exe",
-      "bytes": 77808756,
-      "sha256": "c40bcec3f2108064af2f8f7771e776274135a74d425eddcfadae4e937530bbd0",
+      "bytes": 77807918,
+      "sha256": "4bfb552b5162ed31ac6b216165df06200b74ddb731ebe3d581a593751a47eda5",
       "aslr": true,
       "high_entropy_va": true,
       "dep": true,

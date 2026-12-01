@@ -68,6 +68,7 @@ var (
 	selectObject             = gdi32.NewProc("SelectObject")
 	deleteObject             = gdi32.NewProc("DeleteObject")
 	setBkMode                = gdi32.NewProc("SetBkMode")
+	setBkColor               = gdi32.NewProc("SetBkColor")
 	setTextColor             = gdi32.NewProc("SetTextColor")
 	createFontW              = gdi32.NewProc("CreateFontW")
 	shBrowseForFolderW       = shell32.NewProc("SHBrowseForFolderW")
@@ -923,6 +924,7 @@ func (w *wizardState) startInstall() {
 	go func() {
 		installedExe, err := performInstall(installOptions{
 			TargetDir:     targetDir,
+			LegacyDir:     w.existing.LegacyInstallDir,
 			CreateDesktop: w.chkDesk,
 			LaunchAfter:   false,
 			SkipSystem:    w.skipSystem,
@@ -1065,6 +1067,7 @@ func wndProc(hwnd, message, wParam, lParam uintptr) uintptr {
 
 	case wmCtlEdit:
 		_, _, _ = setBkMode.Call(wParam, 2 /* OPAQUE */)
+		_, _, _ = setBkColor.Call(wParam, 0x002C2626) // BGR of #26262C
 		_, _, _ = setTextColor.Call(wParam, 0x00F7F5F5) // BGR of #F5F5F7
 		return w.brushEdit
 

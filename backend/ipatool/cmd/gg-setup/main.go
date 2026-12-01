@@ -45,11 +45,13 @@ type existingInstall struct {
 	Found            bool
 	IsLegacy         bool
 	InstallDir       string
+	LegacyInstallDir string
 	InstalledVersion string
 }
 
 type installOptions struct {
 	TargetDir        string
+	LegacyDir        string
 	CreateDesktop    bool
 	LaunchAfter      bool
 	SkipSystem       bool
@@ -92,7 +94,16 @@ func detectExistingInstall() existingInstall {
 			k.Close()
 			if errLoc == nil && loc != "" {
 				if st, err := os.Stat(filepath.Join(loc, entry.exeName)); err == nil && !st.IsDir() {
-					return existingInstall{Found: true, IsLegacy: entry.legacy, InstallDir: loc, InstalledVersion: ver}
+					if entry.legacy {
+						return existingInstall{
+							Found:            true,
+							IsLegacy:         true,
+							InstallDir:       defaultInstallDir(),
+							LegacyInstallDir: loc,
+							InstalledVersion: ver,
+						}
+					}
+					return existingInstall{Found: true, InstallDir: loc, InstalledVersion: ver}
 				}
 			}
 		}
@@ -461,6 +472,13 @@ func performInstall(opts installOptions) (string, error) {
 	if err := swapInstallDir(stagingDir, targetDir); err != nil {
 		return "", err
 	}
+	if !opts.SkipSystem && opts.LegacyDir != "" {
+		if absLegacy, err := filepath.Abs(opts.LegacyDir); err == nil && !strings.EqualFold(filepath.Clean(absLegacy), filepath.Clean(targetDir)) {
+			if st, err := os.Stat(filepath.Join(absLegacy, "GG-IPA.exe")); err == nil && !st.IsDir() {
+				_ = os.RemoveAll(absLegacy)
+			}
+		}
+	}
 	installedExe := filepath.Join(targetDir, "GGStore.exe")
 	if !opts.SkipSystem {
 		createShortcuts(installedExe, opts.CreateDesktop)
@@ -491,10 +509,16 @@ func performUninstallExisting(existing existingInstall) error {
 	}
 	_ = registry.DeleteKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\GGStore`)
 	_ = registry.DeleteKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall\GG IPA`)
-	if existing.InstallDir != "" {
-		if st, err := os.Stat(filepath.Join(existing.InstallDir, "BUILD-PROVENANCE.json")); err == nil && !st.IsDir() {
-			if err := os.RemoveAll(existing.InstallDir); err != nil {
-				return fmt.Errorf("не удалось удалить папку %s: %w", existing.InstallDir, err)
+	dirToRemove := existing.InstallDir
+	if existing.IsLegacy && existing.LegacyInstallDir != "" {
+		dirToRemove = existing.LegacyInstallDir
+	}
+	if dirToRemove != "" {
+		_, errProv := os.Stat(filepath.Join(dirToRemove, "BUILD-PROVENANCE.json"))
+		_, errLegacy := os.Stat(filepath.Join(dirToRemove, "GG-IPA.exe"))
+		if errProv == nil || errLegacy == nil {
+			if err := os.RemoveAll(dirToRemove); err != nil {
+				return fmt.Errorf("не удалось удалить папку %s: %w", dirToRemove, err)
 			}
 		}
 	}
