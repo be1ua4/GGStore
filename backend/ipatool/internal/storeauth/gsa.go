@@ -18,12 +18,13 @@ import (
 )
 
 var (
-	ErrGSAProtocol    = errors.New("invalid Apple verification protocol response")
-	ErrGSAUnsupported = errors.New("unsupported Apple verification method")
-	ErrGSACredentials = errors.New("Apple rejected credentials")
-	ErrGSACode        = errors.New("Apple rejected verification code")
-	ErrGSACooldown    = errors.New("wait before requesting another verification code")
-	ErrGSARateLimit   = errors.New("Apple rate limited verification requests")
+	ErrGSAProtocol      = errors.New("invalid Apple verification protocol response")
+	ErrGSAUnsupported   = errors.New("unsupported Apple verification method")
+	ErrGSACredentials   = errors.New("Apple rejected credentials")
+	ErrGSACode          = errors.New("Apple rejected verification code")
+	ErrGSACooldown      = errors.New("wait before requesting another verification code")
+	ErrGSARateLimit     = errors.New("Apple rate limited verification requests")
+	ErrGSAAccountLocked = errors.New("Apple Account locked or disabled")
 )
 
 const gsaBase = "https://gsa.apple.com"
@@ -74,14 +75,23 @@ func (g *GSA) request(ctx context.Context, method, path, format string, body []b
 	if err != nil || u.Scheme != "https" || u.Host != "gsa.apple.com" || u.User != nil {
 		return 0, nil, nil, ErrGSAProtocol
 	}
-	request, err := http.NewRequestWithContext(ctx, method, u.String(), bytes.NewReader(body))
-	if err != nil {
-		return 0, nil, nil, ErrGSAProtocol
+	send := func() (*http.Response, error) {
+		request, reqErr := http.NewRequestWithContext(ctx, method, u.String(), bytes.NewReader(body))
+		if reqErr != nil {
+			return nil, ErrGSAProtocol
+		}
+		request.Header = headers.Clone()
+		request.Header.Set("Content-Type", format)
+		request.Header.Set("Accept", format)
+		return g.client.Do(request)
 	}
-	request.Header = headers.Clone()
-	request.Header.Set("Content-Type", format)
-	request.Header.Set("Accept", format)
-	response, err := g.client.Do(request)
+	response, err := send()
+	if isUnknownAuthority(err) {
+		if rootErr := installAppleRoot(ctx, g.client); rootErr != nil {
+			return 0, nil, nil, fmt.Errorf("install Apple provisioning root: %w", rootErr)
+		}
+		response, err = send()
+	}
 	if err != nil {
 		return 0, nil, nil, err
 	}
@@ -114,9 +124,19 @@ func gsaStatus(data map[string]any) error {
 		switch ec {
 		case -21669:
 			return ErrGSACode
-		case -20101, -22406, -22421:
+		case -22406, -20209:
+			return ErrGSAAccountLocked
+		case -20101, -22421:
 			return ErrGSACredentials
 		default:
+			if em, ok := status["em"].(string); ok {
+				lower := strings.ToLower(em)
+				for _, token := range []string{"locked", "disabled", "iforgot.apple.com", "security reasons", "заблокир", "отключ"} {
+					if strings.Contains(lower, token) {
+						return ErrGSAAccountLocked
+					}
+				}
+			}
 			return ErrGSAUnsupported
 		}
 	}

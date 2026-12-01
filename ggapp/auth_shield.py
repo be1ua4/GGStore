@@ -51,6 +51,19 @@ def _save_state(state: dict) -> None:
         pass
 
 
+SHIELD_WINDOW_SECONDS = 900
+
+IMMEDIATE_COOLDOWN_CODES = {
+    'apple_account_locked': (900, 'locked'),
+    'verification_rate_limited': (300, 'rate_limit'),
+}
+
+ESCALATING_AUTH_CODES = {
+    'apple_credentials_rejected',
+    'verification_http_error',
+}
+
+
 def remaining_cooldown(email: str, *, now: float | None = None) -> tuple[int, str]:
     now = time.time() if now is None else float(now)
     state = _load_state()
@@ -61,34 +74,54 @@ def remaining_cooldown(email: str, *, now: float | None = None) -> tuple[int, st
     left = int(until - now + 0.999)
     if left <= 0:
         return 0, ''
-    return left, str(entry.get('reason') or 'failed')
+    return left, str(entry.get('reason') or 'repeated_auth')
 
 
 def record_failure(email: str, code: str, *, now: float | None = None) -> tuple[int, str]:
     now = time.time() if now is None else float(now)
+    if code in IMMEDIATE_COOLDOWN_CODES:
+        duration, reason = IMMEDIATE_COOLDOWN_CODES[code]
+        state = _load_state()
+        key = account_key(email)
+        prev = state['accounts'].get(key)
+        failures = int(prev.get('failures') or 0) + 1 if isinstance(prev, dict) else 1
+        state['accounts'][key] = {
+            'failures': failures,
+            'until': now + duration,
+            'last_failure': now,
+            'reason': reason,
+        }
+        _save_state(state)
+        return duration, reason
+
+    if code not in ESCALATING_AUTH_CODES:
+        return 0, ''
+
     state = _load_state()
     key = account_key(email)
     prev = state['accounts'].get(key)
-    failures = int(prev.get('failures') or 0) + 1 if isinstance(prev, dict) else 1
+    prev_failures = 0
+    if isinstance(prev, dict) and now - float(prev.get('last_failure') or 0) <= SHIELD_WINDOW_SECONDS:
+        prev_failures = int(prev.get('failures') or 0)
+    failures = prev_failures + 1
 
-    if code == 'apple_account_locked':
-        duration = 900
-        reason = 'locked'
-    elif code == 'verification_rate_limited':
+    if failures <= 1:
+        duration = 0
+        reason = ''
+    elif failures == 2:
+        duration = 60
+        reason = 'repeated_auth'
+    elif failures == 3:
         duration = 300
-        reason = 'rate_limit'
+        reason = 'repeated_auth'
     else:
-        if failures <= 1:
-            duration = 60
-        elif failures == 2:
-            duration = 300
-        else:
-            duration = 900
-        reason = 'failed'
+        duration = 900
+        reason = 'repeated_auth'
 
     state['accounts'][key] = {
         'failures': failures,
-        'until': now + duration,
+        'until': (now + duration) if duration > 0 else 0,
+        'last_failure': now,
         'reason': reason,
     }
     _save_state(state)

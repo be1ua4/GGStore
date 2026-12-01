@@ -1,4 +1,4 @@
-# GGStore 1.1.0
+# GGStore 1.1.1
 
 Приложения из вашего Apple Account — снова на iPhone. Предварительная Windows
 версия; не продукт Apple. Независимый сторонний аудит не проводился.
@@ -7,10 +7,14 @@
 
 1. Скачайте и запустите установщик **[`GGStore-Setup.exe`](https://github.com/be1ua4/GGStore/releases/latest/download/GGStore-Setup.exe)**
    (мастер установки в стиле Apple с выбором папки — по умолчанию `%LOCALAPPDATA%\GGStore\App` без прав администратора, автоопределением свежего установления / переустановки / обновления / удаления, автоматическим закрытием запущенного приложения, созданием ярлыков на рабочем столе и в меню «Пуск», а также понятным удалением через «Параметры Windows → Приложения» с выбором, сохранять ли сессию и кэш IPA).
-2. Или скачайте портативный архив [`GGStore-1.1.0-windows-x64.zip`](https://github.com/be1ua4/GGStore/releases/latest) на странице релизов и распакуйте всю папку.
+2. Или скачайте портативный архив [`GGStore-1.1.1-windows-x64.zip`](https://github.com/be1ua4/GGStore/releases/latest) на странице релизов и распакуйте всю папку.
 3. Программа автоматически проверяет обновления при запуске (Ed25519 без cookies/токенов) и показывает баннер, если вышла новая версия; также обновление доступно через **«··· → Обновить GGStore…»**.
 
 ## Запуск
+
+В 1.1.1 исправлено:
+
+- **Надёжный вход на новых ПК (`gsa.apple.com` + `auth_shield`):** клиент GSA теперь корректно подгружает корневой сертификат Apple при повторном использовании сохранённой `gsa-anisette-v1`, ошибки сети/подготовки (`prepare_assets_failed`, `prepare_runtime_failed`) больше не включают защитную паузу, первая опечатка не блокирует повторный ввод, а таймер паузы больше не скрывает реальный текст ошибки входа.
 
 В 1.1.0 добавлены:
 
@@ -168,9 +172,9 @@ IPA остаются в приватном локальном кэше `%LOCALAP
 ./.build-venv/Scripts/python tools/build_engine.py
 ./.build-venv/Scripts/python tools/check_advisories.py
 ./.build-venv/Scripts/python tools/build.py --name GGStore
-./.build-venv/Scripts/python tools/verify_frozen_07.py 1.1.0
+./.build-venv/Scripts/python tools/verify_frozen_07.py 1.1.1
 ./.build-venv/Scripts/python tools/package_release.py
-./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GGStore-1.1.0-windows-x64.zip
+./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GGStore-1.1.1-windows-x64.zip
 ./.build-venv/Scripts/python tools/build_installer.py
 ./.build-venv/Scripts/python tools/audit_native_binaries.py
 ```

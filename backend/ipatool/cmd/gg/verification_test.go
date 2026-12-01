@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -162,5 +163,31 @@ func TestVerificationStopsImmediatelyOnAccountLock(t *testing.T) {
 	_, err := completeVerification(context.Background(), store, delivery, "fixture", "synthetic", read, func(any) {}, func(string) {})
 	if !errors.Is(err, errAppleAccountLocked) || len(store.calls) != 1 {
 		t.Fatalf("expected immediate stop with errAppleAccountLocked after 1 attempt, got err=%v calls=%d", err, len(store.calls))
+	}
+}
+
+func TestInvalidCredentialsAndPublicErrorMappings(t *testing.T) {
+	if !isInvalidCredentialsError(errors.New("Your Apple ID or password was incorrect.")) {
+		t.Fatal("expected incorrect password error to be detected")
+	}
+	if isInvalidCredentialsError(appstore.ErrAuthCodeRequired) {
+		t.Fatal("ErrAuthCodeRequired must not be treated as invalid credentials")
+	}
+	if isInvalidCredentialsError(errors.New("Account locked for security reasons")) {
+		t.Fatal("account lock must not be downgraded to invalid credentials")
+	}
+	for _, tc := range []struct {
+		err      error
+		wantCode string
+	}{
+		{err: fmt.Errorf("%w: %w", errPrepareAssets, context.Canceled), wantCode: "prepare_assets_failed"},
+		{err: fmt.Errorf("%w: %w", errPrepareRuntime, errors.New("synthetic")), wantCode: "prepare_runtime_failed"},
+		{err: storeauth.ErrGSAAccountLocked, wantCode: "apple_account_locked"},
+		{err: storeauth.ErrGSACode, wantCode: "verification_code_rejected"},
+	} {
+		code, _ := publicError(tc.err)
+		if code != tc.wantCode {
+			t.Fatalf("publicError(%v) code = %q, want %q", tc.err, code, tc.wantCode)
+		}
 	}
 }

@@ -108,11 +108,11 @@ func run(args []string) error {
 			emit(map[string]any{"stage": "apple_components", "bytes": p.Bytes, "requests": p.Requests})
 		})
 		if _, err := assets.Load(ctx); err != nil {
-			return err
+			return fmt.Errorf("%w: %w", errPrepareAssets, err)
 		}
 		stage("native_runtime")
 		if err := unicorn.Prepare(ctx); err != nil {
-			return err
+			return fmt.Errorf("%w: %w", errPrepareRuntime, err)
 		}
 		emit(map[string]any{"success": true, "stage": "components_ready"})
 		return nil
@@ -352,10 +352,12 @@ func apps(input []appstore.App) []map[string]any {
 }
 
 var (
-	errArguments   = errors.New("invalid arguments")
-	errSession     = errors.New("session expired or missing")
-	errComponents  = errors.New("components must be prepared")
-	errDestination = errors.New("destination exists or unavailable")
+	errArguments      = errors.New("invalid arguments")
+	errSession        = errors.New("session expired or missing")
+	errComponents     = errors.New("components must be prepared")
+	errDestination    = errors.New("destination exists or unavailable")
+	errPrepareAssets  = errors.New("failed to prepare apple assets")
+	errPrepareRuntime = errors.New("failed to prepare native runtime")
 )
 
 func publicError(err error) (string, string) {
@@ -369,14 +371,16 @@ func publicError(err error) (string, string) {
 	case errors.Is(err, appstore.ErrAcquireNeedsStore):
 		return "acquire_in_store", "Apple требует завершить получение в App Store: например, подтвердить условия, возраст или настройки аккаунта. Автоматический повтор не выполнялся."
 	case errors.Is(err, storeauth.ErrGSACredentials):
-		return "apple_credentials_rejected", "Apple не подтвердила учётные данные или отклонила подготовку сессии. Новые попытки автоматически не выполняются."
+		return "apple_credentials_rejected", "Apple отклонила Apple ID, пароль или подготовку сессии. Проверьте логин и пароль; повторные попытки автоматически не выполняются."
+	case errors.Is(err, storeauth.ErrGSACode):
+		return "verification_code_rejected", "Apple не приняла этот код подтверждения."
 	case errors.Is(err, storeauth.ErrGSAProtocol):
 		return "verification_protocol_error", "Apple вернула неподдерживаемый ответ проверки. Отправка кода не подтверждена."
 	case errors.Is(err, storeauth.ErrGSAUnsupported):
 		return "verification_method_unavailable", "Apple не предоставила доступный способ подтверждения для этой сессии."
 	case errors.Is(err, storeauth.ErrGSARateLimit):
 		return "verification_rate_limited", "Достигнут предел запросов подтверждения. Подождите перед новой попыткой входа."
-	case errors.Is(err, errAppleAccountLocked):
+	case errors.Is(err, errAppleAccountLocked), errors.Is(err, storeauth.ErrGSAAccountLocked):
 		return "apple_account_locked", "Apple временно заблокировала или ограничила вход в этот Apple Account из соображений безопасности. Не повторяйте попытки входа; разблокируйте аккаунт на iforgot.apple.com или в Настройках iPhone."
 	case errors.Is(err, errStoreAfterVerification):
 		return "store_verification_unavailable", "Сессия подтверждения Apple не дала подходящего запроса 2FA для App Store. Вход не завершён."
@@ -396,6 +400,10 @@ func publicError(err error) (string, string) {
 		return "redownload_unavailable", "Apple сейчас не выдаёт это приложение для повторной загрузки. Установка недоступна."
 	case errors.Is(err, context.DeadlineExceeded):
 		return "timeout", "Превышено время ожидания. Операция остановлена."
+	case errors.Is(err, errPrepareAssets):
+		return "prepare_assets_failed", "Не удалось загрузить системные компоненты Apple. Проверьте подключение к интернету (или VPN) и повторите попытку."
+	case errors.Is(err, errPrepareRuntime):
+		return "prepare_runtime_failed", "Не удалось подготовить локальный модуль запуска (Unicorn). Проверьте интернет и настройки антивируса, затем повторите попытку."
 	}
 	var network net.Error
 	var verificationHTTP *storeauth.GSAHTTPError

@@ -212,7 +212,7 @@ class Worker(QThread):
             self.result.emit(result)
 
 class AccountDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, email: str = ''):
         super().__init__(parent)
         self.setWindowTitle('Вход в Apple Account')
         self.setWindowIcon(brand_icon())
@@ -240,6 +240,9 @@ class AccountDialog(QDialog):
         box.addLayout(row)
         self.email.textChanged.connect(self.validate)
         self.password.textChanged.connect(self.validate)
+        if email:
+            self.email.setText(email)
+            self.password.setFocus()
     def validate(self):
         text = self.email.text() + self.password.text()
         self.submit_button.setEnabled(bool(self.email.text().strip() and self.password.text()) and not any(c in text for c in '\r\n'))
@@ -653,6 +656,7 @@ class Window(QMainWindow):
         self.worker = self.device_worker = None
         self.account_data = self.pending_password = None
         self._login_email_hint = ''
+        self._last_login_error = ''
         self.failed_app_id = self.install_app_id = None
         self.operation = self.phase_name = self.last_error = self.last_device_error = ''
         self.installing = self.close_requested = self.closing = False
@@ -961,15 +965,21 @@ class Window(QMainWindow):
             if not self.worker:
                 self.signed_out()
             return
-        label_reason = 'После блокировки Apple аккаунт нужно разблокировать на iforgot.apple.com.' if reason == 'locked' else 'Временная защитная пауза от частых попыток входа.'
+        if reason == 'locked':
+            pause_line = f'Защита Apple Account: пауза {left} с. Разблокируйте аккаунт на iforgot.apple.com.'
+        elif reason == 'rate_limit':
+            pause_line = f'Защита Apple Account: пауза {left} с после ограничения Apple.'
+        else:
+            pause_line = f'Защита Apple Account: пауза {left} с после повторных ошибок входа.'
         self.welcome.show()
         self.welcome_title.setText(f'Защита Apple Account · пауза {left} с')
-        self.welcome_detail.setText(f'{label_reason} Повторная попытка возможна через {left} с.')
+        self.welcome_detail.setText(f'{self._last_login_error}\n{pause_line}' if self._last_login_error else pause_line)
         self.clear_shield_btn.show()
 
     def _clear_shield_cooldown(self):
         email = self._login_email_hint or self.welcome_email.text().strip()
         auth_shield.clear_cooldown(email)
+        self._last_login_error = ''
         self.cooldown_timer.stop()
         self.clear_shield_btn.hide()
         self.signed_out()
@@ -1130,6 +1140,7 @@ class Window(QMainWindow):
             self.cooldown_timer.start()
             return
         self._login_email_hint = email_text
+        self._last_login_error = ''
         self.cooldown_timer.stop()
         self.clear_shield_btn.hide()
         password_text = self.welcome_password.text()
@@ -1173,6 +1184,7 @@ class Window(QMainWindow):
             self.signed_out()
             return
         auth_shield.record_success(self._login_email_hint or result['account'].get('email', ''))
+        self._last_login_error = ''
         self.cooldown_timer.stop()
         self.clear_shield_btn.hide()
         self.set_account(result['account'])
@@ -1190,6 +1202,7 @@ class Window(QMainWindow):
             self.after_finished=lambda:self.install_catalog_choice(chosen)
     def signed_out(self):
         self.account_data = None
+        self._last_login_error = ''
         self.failed_app_id = None
         self.catalog_country = 'us'
         self.account_button.hide()
@@ -1536,10 +1549,11 @@ class Window(QMainWindow):
             dialog.payload = None
             dialog.deleteLater()
         elif kind=='email':
-            dialog = AccountDialog(self)
+            dialog = AccountDialog(self, email=self.welcome_email.text().strip())
             dialog.exec()
             if dialog.credentials:
                 email,self.pending_password = dialog.credentials
+                self._login_email_hint = email
                 dialog.credentials = None
                 worker.answers.put(email)
             else:
@@ -1573,20 +1587,28 @@ class Window(QMainWindow):
             self.status.setText('Нужен вход в Apple Account. Войдите, чтобы продолжить.')
         elif self.operation in ('restore','login'):
             self.welcome.show()
-            self.welcome_title.setText('Не удалось получить приложения' if self.account_data else 'Не удалось войти')
             if self.account_data:
+                self.welcome_title.setText('Не удалось получить приложения')
                 err_text = ' '.join(str(error).split()).strip()
                 detail = (err_text[:180] + ' Сохранённый вход не потерян.') if err_text else 'Проверьте интернет и повторите попытку. Уже сохранённый вход не потерян.'
-            else:
-                if self.operation == 'login':
-                    dur, _ = auth_shield.record_failure(self._login_email_hint or self.welcome_email.text().strip(), code)
-                    detail = f'{error}\nЗащита аккаунта: следующая попытка через {dur} с.'
+                self.welcome_detail.setText(detail)
+                self._set_welcome_mode(False, 'Повторить', True)
+            elif self.operation == 'login':
+                self._last_login_error = str(error)
+                dur, _ = auth_shield.record_failure(self._login_email_hint or self.welcome_email.text().strip(), code)
+                self._set_welcome_mode(True, 'Попробовать ещё раз', True)
+                if dur > 0:
+                    self._refresh_cooldown_banner()
                     self.cooldown_timer.start()
-                    self.clear_shield_btn.show()
                 else:
-                    detail = str(error)
-            self.welcome_detail.setText(detail)
-            self._set_welcome_mode(not self.account_data, 'Повторить' if self.account_data else 'Попробовать ещё раз', True)
+                    self.cooldown_timer.stop()
+                    self.clear_shield_btn.hide()
+                    self.welcome_title.setText('Не удалось войти')
+                    self.welcome_detail.setText(self._last_login_error)
+            else:
+                self.welcome_title.setText('Не удалось войти')
+                self.welcome_detail.setText(str(error))
+                self._set_welcome_mode(True, 'Попробовать ещё раз', True)
             self.status.setText('')
             self.status.setStyleSheet('')
             self.status.hide()

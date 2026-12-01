@@ -254,3 +254,28 @@ func TestGSABeginServerProofAndNoPlaintextPassword(t *testing.T) {
 		})
 	}
 }
+
+func TestGSAStatusAccountLockDetection(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		ec   int64
+		em   string
+		want error
+	}{
+		{name: "code_22406", ec: -22406, em: "", want: ErrGSAAccountLocked},
+		{name: "code_20209", ec: -20209, em: "", want: ErrGSAAccountLocked},
+		{name: "em_locked_no_leak", ec: -20200, em: "This Apple Account has been locked for security reasons. Visit iforgot.apple.com", want: ErrGSAAccountLocked},
+		{name: "bad_creds", ec: -20101, em: "Your Apple ID or password was incorrect.", want: ErrGSACredentials},
+		{name: "bad_code", ec: -21669, em: "Incorrect verification code.", want: ErrGSACode},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := gsaStatus(map[string]any{"Status": map[string]any{"ec": tc.ec, "em": tc.em}})
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("gsaStatus(ec=%d) = %v, want %v", tc.ec, err, tc.want)
+			}
+			if tc.em != "" && strings.Contains(err.Error(), "iforgot.apple.com") {
+				t.Fatalf("gsaStatus leaked upstream message: %v", err)
+			}
+		})
+	}
+}

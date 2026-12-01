@@ -43,13 +43,31 @@ type verificationDelivery interface {
 	SendSMS(context.Context, int64) error
 }
 
+func isInvalidCredentialsError(err error) bool {
+	if err == nil || errors.Is(err, appstore.ErrAuthCodeRequired) || isAccountLockError(err) {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, token := range []string{"incorrect", "invalid credentials", "apple id or password", "неверн"} {
+		if strings.Contains(msg, token) {
+			return true
+		}
+	}
+	return false
+}
+
 // Store codes are submitted to Store directly; a GrandSlam code is not first
 // consumed by another verification endpoint. Acceptance must be established by
 // an actual Store account/token response, not by the code-send response.
 func loginWithDelivery(store loginStore, storage *ggsecurity.Store, jar http.CookieJar, email, password string) (appstore.LoginOutput, error) {
 	result, err := store.Login(appstore.LoginInput{Email: email, Password: password})
-	if err != nil && isAccountLockError(err) {
-		return result, errAppleAccountLocked
+	if err != nil {
+		if isAccountLockError(err) {
+			return result, errAppleAccountLocked
+		}
+		if isInvalidCredentialsError(err) {
+			return result, storeauth.ErrGSACredentials
+		}
 	}
 	if !errors.Is(err, appstore.ErrAuthCodeRequired) {
 		return result, err
@@ -59,6 +77,7 @@ func loginWithDelivery(store loginStore, storage *ggsecurity.Store, jar http.Coo
 	defer cancel()
 	client := storeauth.NewHTTPClient(jar)
 	var ephemeral []byte
+	usedSavedGSA := false
 	defer func() { clear(ephemeral) }()
 	provider := func(ctx context.Context) (http.Header, error) {
 		var headers http.Header
@@ -68,10 +87,14 @@ func loginWithDelivery(store loginStore, storage *ggsecurity.Store, jar http.Coo
 			if savedGSA, getErr := storage.Get("gsa-anisette-v1"); getErr == nil && len(savedGSA) > 0 {
 				headers, next, e = storeauth.FreshGSAHeaders(ctx, savedGSA)
 				clear(savedGSA)
+				if e == nil {
+					usedSavedGSA = true
+				}
 			} else {
 				e = storeauth.ErrGSAProtocol
 			}
 			if e != nil {
+				usedSavedGSA = false
 				seed, _ := storage.Get("anisette-v4")
 				defer clear(seed)
 				headers, next, e = storeauth.AnisetteHeaders(ctx, client, seed)
@@ -105,6 +128,12 @@ func loginWithDelivery(store loginStore, storage *ggsecurity.Store, jar http.Coo
 	})
 	defer gsa.Close()
 	if err = gsa.Begin(ctx, email, password); err != nil {
+		if errors.Is(err, storeauth.ErrGSAAccountLocked) || isAccountLockError(err) {
+			return result, errAppleAccountLocked
+		}
+		if usedSavedGSA && !errors.Is(err, storeauth.ErrGSACredentials) && !errors.Is(err, storeauth.ErrGSARateLimit) && storage != nil {
+			_ = storage.Remove("gsa-anisette-v1")
+		}
 		return result, err
 	}
 	if !gsa.NeedsVerification() {
