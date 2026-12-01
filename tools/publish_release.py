@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root))
@@ -41,6 +43,10 @@ def main():
 
     token = _github_token()
     session = requests.Session()
+    retries = Retry(total=3, connect=3, read=2, backoff_factor=1.5,
+                    status_forcelist=[500, 502, 503, 504],
+                    allowed_methods=['GET', 'DELETE', 'POST'])
+    session.mount('https://', HTTPAdapter(max_retries=retries))
     session.headers.update({
         'Authorization': f'Bearer {token}',
         'Accept': 'application/vnd.github+json',
@@ -48,11 +54,11 @@ def main():
         'User-Agent': 'GG-IPA-release-publisher',
     })
     api = f'https://api.github.com/repos/{UPDATE_REPOSITORY}'
-    repo_resp = session.get(api, timeout=(10, 30))
+    repo_resp = session.get(api, timeout=(30, 60))
     repo_resp.raise_for_status()
     repo_info = repo_resp.json()
 
-    rel_resp = session.get(f'{api}/releases/tags/{tag}', timeout=(10, 30))
+    rel_resp = session.get(f'{api}/releases/tags/{tag}', timeout=(30, 60))
     if rel_resp.status_code == 404:
         rel_resp = session.post(
             f'{api}/releases',
@@ -69,7 +75,7 @@ def main():
                 'draft': False,
                 'prerelease': False,
             },
-            timeout=(10, 30),
+            timeout=(30, 60),
         )
     rel_resp.raise_for_status()
     release = rel_resp.json()
@@ -79,7 +85,7 @@ def main():
     uploaded = []
     for path in assets:
         if path.name in existing:
-            del_resp = session.delete(f'{api}/releases/assets/{existing[path.name]}', timeout=(10, 30))
+            del_resp = session.delete(f'{api}/releases/assets/{existing[path.name]}', timeout=(30, 60))
             del_resp.raise_for_status()
         ctype = 'application/json' if path.suffix == '.json' else 'application/zip' if path.suffix == '.zip' else 'application/octet-stream'
         with path.open('rb') as stream:
@@ -89,7 +95,7 @@ def main():
                 f'{upload_base}?name={path.name}',
                 data=stream,
                 headers={'Content-Type': ctype},
-                timeout=(15, 300),
+                timeout=(30, 300),
             )
             up_resp.raise_for_status()
             item = up_resp.json()
