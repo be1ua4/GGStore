@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "total_binaries": 115,
     "dist_binary_count": 113,
-    "dist_binary_bytes": 144892812,
+    "dist_binary_bytes": 144893566,
     "missing_aslr": [
       "dist/GGStore/_internal/winpty/winpty-agent.exe",
       "dist/GGStore/_internal/winpty/winpty.dll"
@@ -1255,8 +1255,8 @@
     {
       "scope": "dist",
       "path": "dist/GGStore/GGStore.exe",
-      "bytes": 9629441,
-      "sha256": "a0f800ae78ca0003d73bd217433b0d85b4005bb7d03fd18fff63a975e7d05747",
+      "bytes": 9630195,
+      "sha256": "ba37045f4cfa9f0ab9b8141f84714e7266be58ac93ddfb22c585ecd15599c9ac",
       "aslr": true,
       "high_entropy_va": true,
       "dep": true,
@@ -1266,8 +1266,8 @@
     {
       "scope": "installer",
       "path": "dist/GGStore-Setup.exe",
-      "bytes": 77807918,
-      "sha256": "4bfb552b5162ed31ac6b216165df06200b74ddb731ebe3d581a593751a47eda5",
+      "bytes": 77810266,
+      "sha256": "791ac56013385f0df8ada529345acc1113ca6ed67d5ce0b1ac8239fd86e3c189",
       "aslr": true,
       "high_entropy_va": true,
       "dep": true,

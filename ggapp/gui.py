@@ -59,7 +59,7 @@ QLabel#muted { color: #a1a1aa; }
 QLabel#small { color: #8e8e98; font-size: 12px; }
 QLabel#selected { font-size: 13px; font-weight: 500; }
 QFrame#card, QFrame#welcomeBanner { background: #1e1e22; border: 1px solid #2e2e34; border-radius: 12px; }
-QFrame#card QLabel, QFrame#welcomeBanner QLabel { background: transparent; }
+QFrame#card QLabel, QFrame#welcomeBanner QLabel, QWidget#credsRow { background: transparent; }
 QFrame#devicePill { background: #1e1e22; border: 1px solid #2e2e34; border-radius: 9px; }
 QFrame#actionBar { background: #1e1e22; border: 1px solid #2e2e34; border-radius: 10px; }
 QPushButton { background: #2c2c32; border: 1px solid #3c3c44; border-radius: 7px; padding: 5px 12px; }
@@ -647,14 +647,14 @@ class Window(QMainWindow):
         root = QWidget()
         self.setCentralWidget(root)
         box = QVBoxLayout(root)
-        box.setContentsMargins(14, 10, 14, 10)
-        box.setSpacing(8)
+        box.setContentsMargins(16, 12, 16, 10)
+        box.setSpacing(10)
         top = QHBoxLayout()
         top.setSpacing(10)
         logo = QLabel()
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo.setFixedSize(28, 28)
-        pm = brand_pixmap(28)
+        logo.setFixedSize(30, 30)
+        pm = brand_pixmap(30)
         if pm is not None:
             logo.setPixmap(pm)
         else:
@@ -675,15 +675,15 @@ class Window(QMainWindow):
         phone_card.setObjectName('devicePill')
         phone_card.setFixedWidth(230)
         phone = QHBoxLayout(phone_card)
-        phone.setContentsMargins(10, 4, 10, 4)
+        phone.setContentsMargins(12, 6, 10, 6)
         phone.setSpacing(6)
         phone_text=QVBoxLayout()
-        phone_text.setSpacing(0)
+        phone_text.setSpacing(1)
         self.phone_title = ElidedLabel('Подключите iPhone')
-        self.phone_title.setFixedHeight(17)
+        self.phone_title.setFixedHeight(20)
         self.phone_detail = ElidedLabel('Кабелем к этому компьютеру')
         self.phone_detail.setObjectName('small')
-        self.phone_detail.setFixedHeight(15)
+        self.phone_detail.setFixedHeight(17)
         phone_text.addWidget(self.phone_title)
         phone_text.addWidget(self.phone_detail)
         self.device_picker = ChevronCombo()
@@ -747,9 +747,10 @@ class Window(QMainWindow):
         self.welcome = QFrame()
         self.welcome.setObjectName('welcomeBanner')
         welcome_outer = QVBoxLayout(self.welcome)
-        welcome_outer.setContentsMargins(18, 14, 18, 14)
+        welcome_outer.setContentsMargins(16, 12, 16, 12)
         welcome_outer.setSpacing(10)
         welcome = QHBoxLayout()
+        self.welcome_top_row = welcome
         welcome.setSpacing(14)
         welcome_icon = QLabel()
         welcome_icon.setFixedSize(40, 40)
@@ -767,7 +768,11 @@ class Window(QMainWindow):
         welcome_text.addWidget(self.password_note)
         welcome.addLayout(welcome_text,1)
         welcome_outer.addLayout(welcome)
-        creds = QHBoxLayout()
+        self.creds_container = QWidget()
+        self.creds_container.setObjectName('credsRow')
+        creds = QHBoxLayout(self.creds_container)
+        self.creds_row_layout = creds
+        creds.setContentsMargins(0, 0, 0, 0)
         creds.setSpacing(8)
         self.welcome_email = QLineEdit()
         self.welcome_email.setPlaceholderText('Apple ID (email или телефон)')
@@ -781,8 +786,10 @@ class Window(QMainWindow):
         creds.addWidget(self.welcome_password, 2)
         self.login_button = button('Войти в Apple Account', self.login, primary=True)
         self.login_button.setFixedHeight(34)
+        self.login_button.setMinimumWidth(116)
+        self.login_button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         creds.addWidget(self.login_button)
-        welcome_outer.addLayout(creds)
+        welcome_outer.addWidget(self.creds_container)
         box.addWidget(self.welcome)
         self.store_table = AppTable(0, 2)
         self.store_table.setHorizontalHeaderLabels(['Приложение','Состояние'])
@@ -855,6 +862,19 @@ class Window(QMainWindow):
             QTimer.singleShot(100, self.restore_session)
             QTimer.singleShot(200, self.refresh_devices)
 
+    def _set_welcome_mode(self, show_inputs: bool, button_text: str | None = None, show_button: bool = True):
+        self.welcome_email.setVisible(show_inputs)
+        self.welcome_password.setVisible(show_inputs)
+        self.password_note.setVisible(show_inputs)
+        self.creds_container.setVisible(show_inputs)
+        if show_inputs:
+            self.creds_row_layout.addWidget(self.login_button)
+        else:
+            self.welcome_top_row.addWidget(self.login_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        if button_text is not None:
+            self.login_button.setText(button_text)
+        self.login_button.setVisible(show_button)
+
     def store(self, worker, *args):
         scope=getattr(worker,'account_scope',None) if args and args[0] not in ('auth','prepare') else None
         return run_store(list(args), worker.ask, worker.cancel, worker.status.emit,account_scope=scope)
@@ -914,12 +934,12 @@ class Window(QMainWindow):
         self.status.setText(text)
         self.cancel_button.setVisible(not self.installing)
         if phase in ('session','prepare','login','apps') and self.welcome.isVisible():
-            self.welcome_title.setText('Подождите немного')
-            self.welcome_detail.setText(text)
-            self.welcome_email.hide()
-            self.welcome_password.hide()
-            self.login_button.hide()
-            self.password_note.hide()
+            if self.account_data and self.apps:
+                self.welcome.hide()
+            else:
+                self.welcome_title.setText('Подождите немного')
+                self.welcome_detail.setText(text)
+                self._set_welcome_mode(False, show_button=False)
     def backend_status(self, message):
         if isinstance(message,dict):
             stage = message.get('stage')
@@ -1066,12 +1086,8 @@ class Window(QMainWindow):
         self.state_filter.setCurrentIndex(self.state_filter.findData('all'))
         self.welcome_title.setText('Добро пожаловать в GGStore')
         self.welcome_detail.setText('1. Войдите в Apple Account   →   2. Подключите iPhone кабелем   →   3. Устанавливайте приложения')
-        self.welcome_email.show()
-        self.welcome_password.show()
         self.welcome_password.clear()
-        self.login_button.setText('Войти в Apple Account')
-        self.login_button.show()
-        self.password_note.show()
+        self._set_welcome_mode(True, 'Войти в Apple Account', True)
         self.status.setText('Начните со входа в Apple Account.')
         self.status.hide()
     def show_apps(self, events, source=None):
@@ -1134,10 +1150,7 @@ class Window(QMainWindow):
         if not self.apps:
             self.welcome_title.setText('Пока нет приложений')
             self.welcome_detail.setText('Apple не вернула покупки. Подключите iPhone, чтобы добавить установленные приложения, или проверьте аккаунт.')
-            self.welcome_email.hide()
-            self.welcome_password.hide()
-            self.login_button.hide()
-            self.password_note.hide()
+            self._set_welcome_mode(False, show_button=False)
         self.filter_apps()
         records=[app for app in self.apps if app.get('id')]
         if self.account_data or self.autostart:
@@ -1438,22 +1451,24 @@ class Window(QMainWindow):
                 self.welcome.show()
                 self.welcome_title.setText('Другая копия GGStore занята')
                 self.welcome_detail.setText(str(error))
-                self.welcome_email.hide()
-                self.welcome_password.hide()
-                self.login_button.setText('Повторить')
-                self.login_button.show()
+                self._set_welcome_mode(False, 'Повторить', True)
         elif code in ('sign_in_required','account_changed'):
             self.signed_out()
+            self.status.show()
             self.status.setText('Нужен вход в Apple Account. Войдите, чтобы продолжить.')
         elif self.operation in ('restore','login'):
             self.welcome.show()
             self.welcome_title.setText('Не удалось получить приложения' if self.account_data else 'Не удалось войти')
-            self.welcome_detail.setText('Проверьте интернет и повторите попытку. Уже сохранённый вход не потерян.' if self.account_data else str(error))
-            self.welcome_email.setVisible(not self.account_data)
-            self.welcome_password.setVisible(not self.account_data)
-            self.login_button.setText('Повторить' if self.account_data else 'Попробовать ещё раз')
-            self.login_button.show()
-            self.password_note.setVisible(not self.account_data)
+            if self.account_data:
+                err_text = ' '.join(str(error).split()).strip()
+                detail = (err_text[:180] + ' Сохранённый вход не потерян.') if err_text else 'Проверьте интернет и повторите попытку. Уже сохранённый вход не потерян.'
+            else:
+                detail = str(error)
+            self.welcome_detail.setText(detail)
+            self._set_welcome_mode(not self.account_data, 'Повторить' if self.account_data else 'Попробовать ещё раз', True)
+            self.status.setText('')
+            self.status.setStyleSheet('')
+            self.status.hide()
         elif self.operation=='install':
             self.failed_app_id = self.install_app_id
             self.status.setText(str(error) if code in ('acquire_in_store','free_only') else 'Apple не предоставила доступ к этому приложению для вашего аккаунта.' if code=='license_required' else 'Не удалось установить приложение. Попробуйте ещё раз. Подробности доступны в «О программе».')
@@ -1470,10 +1485,11 @@ class Window(QMainWindow):
                 self.welcome.show()
                 self.welcome_title.setText('Загрузка списка отменена')
                 self.welcome_detail.setText('Вход сохранён. Нажмите «Повторить», чтобы получить приложения.')
-                self.welcome_email.hide()
-                self.welcome_password.hide()
-                self.login_button.setText('Повторить')
-                self.login_button.show()
+                self._set_welcome_mode(False, 'Повторить', True)
+                self.status.setText('')
+                self.status.setStyleSheet('')
+                self.status.hide()
+                return
             else:
                 self.signed_out()
         self.status.setText('Операция отменена.')
