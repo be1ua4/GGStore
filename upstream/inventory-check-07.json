@@ -1,0 +1,9 @@
+{
+  "usb_device_count": 1,
+  "inventory_read": true,
+  "user_app_count": 203,
+  "with_store_id": 203,
+  "requested_bank_found": true,
+  "no_account_fields_retained": true,
+  "merge_without_account_does_not_claim_ownership": true
+}

@@ -1,0 +1,32 @@
+{
+  "version": "0.5.0-dev",
+  "python_tests_passed": 25,
+  "go_packages_passed": [
+    "pkg/appstore",
+    "cmd/gg"
+  ],
+  "go_all_purchases_over_100_regression": "passed",
+  "live_full_purchases": {
+    "count": 468,
+    "total": 468,
+    "all_records_returned": true,
+    "only_counts_logged": true
+  },
+  "live_public_apple_icon": "decoded and applied to GUI row",
+  "frozen_checks": {
+    "gui": "ok",
+    "store_source": "ok",
+    "verification_dialog": "ok",
+    "received_code_entry": "ok",
+    "usb_import": "ok",
+    "ipatool_integrity": "ok",
+    "public_artwork": "ok",
+    "pseudoterminal": "GG IPA Engine version 0.5.0-dev"
+  },
+  "usb": "user confirmed device recognition; installed Apple driver/background transport still required",
+  "engine_sha256": "85bf29b84dc370ed93cb3cc3d8a9d0353d68e833ac0125b302b84245411a22fc",
+  "repeat_engine_build": "same hash",
+  "known_advisory_version_matches": 0,
+  "independent_audit": "not performed",
+  "physical_installation": "not performed"
+}

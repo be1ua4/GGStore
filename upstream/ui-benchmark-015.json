@@ -1,0 +1,7 @@
+{
+  "records": 1000,
+  "initial_render_ms": 106.37,
+  "filter_max_ms": 3.59,
+  "filter_mean_ms": 2.83,
+  "scope": "synthetic, icons/network excluded; no baseline speedup claim"
+}

@@ -1,0 +1,8 @@
+{
+  "gui": "ok",
+  "verification_dialog": "ok",
+  "received_code_entry": "ok",
+  "usb_import": "ok",
+  "ipatool_integrity": "ok",
+  "pseudoterminal": "GG IPA Engine version 0.4.1-dev"
+}

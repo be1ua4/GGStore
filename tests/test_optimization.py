@@ -1,0 +1,20 @@
+import unittest
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication
+from ggapp.icons import IconLoader
+
+
+class OptimizationTests(unittest.TestCase):
+    def test_reordering_apps_keeps_the_existing_icon_lookup_queue(self):
+        app=QApplication.instance() or QApplication([])
+        loader=IconLoader()
+        records=[{'id':1,'bundleID':'a'},{'id':2,'bundleID':'b'}]
+        with patch.object(loader,'lookup_next') as request:
+            loader.load(records,'US')
+            generation=loader.generation
+            loader.load(list(reversed(records)),'us')
+            self.assertEqual(loader.generation,generation)
+            self.assertEqual(request.call_count,1)
+            loader.load([{'id':3,'bundleID':'c'}],'us')
+            self.assertGreater(loader.generation,generation)
+        loader.clear()

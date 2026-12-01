@@ -1,0 +1,1 @@
+ok  	github.com/majd/ipatool/v2/internal/store/emulator	25.720s

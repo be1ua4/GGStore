@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-01",
+  "version": "0.3.0-dev",
+  "status": "private alpha; not independently audited",
+  "engine_sha256": "eae3dac1644ffd9ad9b70693b0145e24247f341c2b4f76dfea7d120db51dc91d",
+  "repeat_engine_build_match": true,
+  "python_tests_passed": 17,
+  "go_packages_passed": [
+    "internal/ggsecurity",
+    "cmd/gg",
+    "internal/sap/assets",
+    "internal/store/emulator",
+    "internal/storeauth",
+    "pkg/http",
+    "pkg/appstore"
+  ],
+  "credential_free_apple_component_preparation": "passed",
+  "native_runtime_preparation": "passed",
+  "actual_go_terminal_password_and_2fa_not_echoed": "passed",
+  "known_advisory_entries_checked": 141,
+  "known_advisory_version_matches": 0,
+  "frozen_checks": {
+    "gui": "ok",
+    "usb_import": "ok",
+    "ipatool_integrity": "ok",
+    "pseudoterminal": "GG IPA Engine version 0.3.0-dev"
+  },
+  "live_apple_account_sign_in": "not performed",
+  "live_owned_ipa_download": "not performed",
+  "physical_iphone_install": "not performed",
+  "publisher_signature": "not present",
+  "independent_audit": "not performed"
+}

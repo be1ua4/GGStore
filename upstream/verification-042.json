@@ -1,0 +1,28 @@
+{
+  "application_version": "0.4.2",
+  "engine_version": "0.4.1-dev",
+  "python_tests_passed": 23,
+  "frozen_checks": {
+    "gui": "ok",
+    "store_source": "ok",
+    "verification_dialog": "ok",
+    "received_code_entry": "ok",
+    "usb_import": "ok",
+    "ipatool_integrity": "ok",
+    "pseudoterminal": "GG IPA Engine version 0.4.1-dev"
+  },
+  "live_owned_apps_query": {
+    "success": true,
+    "iphone_total_count": 468,
+    "names_ids_account_not_logged": true
+  },
+  "usb_root_cause": "iTunes AppleMobileDeviceProcess was not running; localhost:27015 was closed",
+  "usb_after_opening_itunes": "AppleMobileDeviceProcess running; localhost:27015 listening",
+  "device_installation": "not performed",
+  "independent_audit": "not performed",
+  "live_usbmux_enumeration_after_start": {
+    "success": true,
+    "usb_devices": 0,
+    "next_step": "Reconnect unlocked iPhone; finish iTunes first-launch UI if shown; confirm trust and refresh."
+  }
+}

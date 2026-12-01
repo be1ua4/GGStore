@@ -1,0 +1,2268 @@
+{
+  "checked_at_utc": "2026-12-01T01:30:00.068896+00:00",
+  "scope": "Installed Python environment and build metadata of the pinned Windows binary; no reachability or malware assessment",
+  "go_build": {
+    "compiler": "go1.26.5",
+    "dependencies": [
+      {
+        "name": "github.com/1Password/connect-sdk-go",
+        "version": "v1.5.4-0.20250417152128-c154b387248b"
+      },
+      {
+        "name": "github.com/1password/onepassword-sdk-go",
+        "version": "v0.4.1-beta.1"
+      },
+      {
+        "name": "github.com/VividCortex/ewma",
+        "version": "v1.2.0"
+      },
+      {
+        "name": "github.com/acarl005/stripansi",
+        "version": "v0.0.0-20180116102854-5a71ef0e047d"
+      },
+      {
+        "name": "github.com/andybalholm/brotli",
+        "version": "v1.2.1"
+      },
+      {
+        "name": "github.com/apex/log",
+        "version": "v1.9.0"
+      },
+      {
+        "name": "github.com/avast/retry-go",
+        "version": "v3.0.0+incompatible"
+      },
+      {
+        "name": "github.com/blacktop/go-dwarf",
+        "version": "v1.0.14"
+      },
+      {
+        "name": "github.com/blacktop/go-macho",
+        "version": "v1.1.282"
+      },
+      {
+        "name": "github.com/blacktop/go-plist",
+        "version": "v1.0.2"
+      },
+      {
+        "name": "github.com/bodgit/plumbing",
+        "version": "v1.3.0"
+      },
+      {
+        "name": "github.com/bodgit/sevenzip",
+        "version": "v1.6.3"
+      },
+      {
+        "name": "github.com/bodgit/windows",
+        "version": "v1.0.1"
+      },
+      {
+        "name": "github.com/byteness/keyring",
+        "version": "v1.9.0"
+      },
+      {
+        "name": "github.com/byteness/percent",
+        "version": "v0.2.2"
+      },
+      {
+        "name": "github.com/danieljoos/wincred",
+        "version": "v1.2.3"
+      },
+      {
+        "name": "github.com/deploymenttheory/go-macos-pkg",
+        "version": "v0.3.0"
+      },
+      {
+        "name": "github.com/dustin/go-humanize",
+        "version": "v1.1.0"
+      },
+      {
+        "name": "github.com/dvsekhvalnov/jose2go",
+        "version": "v1.8.0"
+      },
+      {
+        "name": "github.com/dylibso/observe-sdk/go",
+        "version": "v0.0.0-20240828172851-9145d8ad07e1"
+      },
+      {
+        "name": "github.com/ebitengine/purego",
+        "version": "v0.10.2"
+      },
+      {
+        "name": "github.com/extism/go-sdk",
+        "version": "v1.7.1"
+      },
+      {
+        "name": "github.com/fatih/color",
+        "version": "v1.19.0"
+      },
+      {
+        "name": "github.com/go-compressions/lzfse",
+        "version": "v0.3.0"
+      },
+      {
+        "name": "github.com/gobwas/glob",
+        "version": "v0.2.3"
+      },
+      {
+        "name": "github.com/google/jsonschema-go",
+        "version": "v0.4.3"
+      },
+      {
+        "name": "github.com/hashicorp/golang-lru/v2",
+        "version": "v2.0.7"
+      },
+      {
+        "name": "github.com/ianlancetaylor/demangle",
+        "version": "v0.0.0-20251118225945-96ee0021ea0f"
+      },
+      {
+        "name": "github.com/inconshreveable/mousetrap",
+        "version": "v1.1.0"
+      },
+      {
+        "name": "github.com/juju/go4",
+        "version": "v0.0.0-20160222163258-40d72ab9641a"
+      },
+      {
+        "name": "github.com/juju/persistent-cookiejar",
+        "version": "v1.0.0"
+      },
+      {
+        "name": "github.com/klauspost/compress",
+        "version": "v1.18.7"
+      },
+      {
+        "name": "github.com/majd/go-apfs",
+        "version": "v1.0.29"
+      },
+      {
+        "name": "github.com/mattn/go-colorable",
+        "version": "v0.1.14"
+      },
+      {
+        "name": "github.com/mattn/go-isatty",
+        "version": "v0.0.22"
+      },
+      {
+        "name": "github.com/mattn/go-runewidth",
+        "version": "v0.0.16"
+      },
+      {
+        "name": "github.com/mitchellh/colorstring",
+        "version": "v0.0.0-20190213212951-d06e56a500db"
+      },
+      {
+        "name": "github.com/modelcontextprotocol/go-sdk",
+        "version": "v1.8.0"
+      },
+      {
+        "name": "github.com/opentracing/opentracing-go",
+        "version": "v1.2.0"
+      },
+      {
+        "name": "github.com/pierrec/lz4/v4",
+        "version": "v4.1.29"
+      },
+      {
+        "name": "github.com/pkg/errors",
+        "version": "v0.9.1"
+      },
+      {
+        "name": "github.com/rivo/uniseg",
+        "version": "v0.4.7"
+      },
+      {
+        "name": "github.com/rs/zerolog",
+        "version": "v1.28.0"
+      },
+      {
+        "name": "github.com/schollz/progressbar/v3",
+        "version": "v3.19.1"
+      },
+      {
+        "name": "github.com/segmentio/asm",
+        "version": "v1.1.3"
+      },
+      {
+        "name": "github.com/segmentio/encoding",
+        "version": "v0.5.4"
+      },
+      {
+        "name": "github.com/spf13/afero",
+        "version": "v1.15.0"
+      },
+      {
+        "name": "github.com/spf13/cobra",
+        "version": "v1.10.2"
+      },
+      {
+        "name": "github.com/spf13/pflag",
+        "version": "v1.0.10"
+      },
+      {
+        "name": "github.com/stangelandcl/ppmd",
+        "version": "v0.1.0"
+      },
+      {
+        "name": "github.com/tetratelabs/wabin",
+        "version": "v0.0.0-20230304001439-f6f874872834"
+      },
+      {
+        "name": "github.com/tetratelabs/wazero",
+        "version": "v1.11.0"
+      },
+      {
+        "name": "github.com/thediveo/enumflag/v2",
+        "version": "v2.0.1"
+      },
+      {
+        "name": "github.com/uber/jaeger-client-go",
+        "version": "v2.30.0+incompatible"
+      },
+      {
+        "name": "github.com/uber/jaeger-lib",
+        "version": "v2.4.1+incompatible"
+      },
+      {
+        "name": "github.com/ulikunitz/xz",
+        "version": "v0.5.17"
+      },
+      {
+        "name": "github.com/vbauerster/mpb/v7",
+        "version": "v7.5.3"
+      },
+      {
+        "name": "github.com/xi2/xz",
+        "version": "v0.0.0-20171230120015-48954b6210f8"
+      },
+      {
+        "name": "github.com/yosida95/uritemplate/v3",
+        "version": "v3.0.2"
+      },
+      {
+        "name": "go.opentelemetry.io/proto/otlp",
+        "version": "v1.9.0"
+      },
+      {
+        "name": "go.uber.org/atomic",
+        "version": "v1.11.0"
+      },
+      {
+        "name": "go4.org",
+        "version": "v0.0.0-20260112195520-a5071408f32f"
+      },
+      {
+        "name": "golang.org/x/exp",
+        "version": "v0.0.0-20220722155223-a9213eeb770e"
+      },
+      {
+        "name": "golang.org/x/net",
+        "version": "v0.58.0"
+      },
+      {
+        "name": "golang.org/x/oauth2",
+        "version": "v0.35.0"
+      },
+      {
+        "name": "golang.org/x/sync",
+        "version": "v0.23.0"
+      },
+      {
+        "name": "golang.org/x/sys",
+        "version": "v0.48.0"
+      },
+      {
+        "name": "golang.org/x/term",
+        "version": "v0.46.0"
+      },
+      {
+        "name": "golang.org/x/text",
+        "version": "v0.42.0"
+      },
+      {
+        "name": "golang.org/x/time",
+        "version": "v0.15.0"
+      },
+      {
+        "name": "google.golang.org/protobuf",
+        "version": "v1.36.11"
+      },
+      {
+        "name": "gopkg.in/errgo.v1",
+        "version": "v1.0.1"
+      },
+      {
+        "name": "gopkg.in/retry.v1",
+        "version": "v1.0.3"
+      },
+      {
+        "name": "howett.net/plist",
+        "version": "v1.0.1"
+      }
+    ],
+    "build": {
+      "-buildmode": "exe",
+      "-compiler": "gc",
+      "-ldflags": "\"-X github.com/majd/ipatool/v2/cmd.version=2.8.1\"",
+      "CGO_ENABLED": "0",
+      "GOARCH": "amd64",
+      "GOOS": "windows",
+      "GOAMD64": "v1",
+      "vcs": "git",
+      "vcs.revision": "3e84853e2e5d60540a5022b64895d496910144eb",
+      "vcs.time": "2026-11-11T23:30:19Z",
+      "vcs.modified": "true"
+    },
+    "module_text": "path\tgithub.com/majd/ipatool/v2\nmod\tgithub.com/majd/ipatool/v2\tv2.8.1+dirty\t\ndep\tgithub.com/1Password/connect-sdk-go\tv1.5.4-0.20250417152128-c154b387248b\th1:sVddTkAGVmDXJbZKgp+W1zC7hN4lLz9Nus1XmjbY7eo=\ndep\tgithub.com/1password/onepassword-sdk-go\tv0.4.1-beta.1\th1:b/tt+bAXFXR5f3/irmPAaytfmsN6+5Nj6pbsx5nmKZA=\ndep\tgithub.com/VividCortex/ewma\tv1.2.0\th1:f58SaIzcDXrSy3kWaHNvuJgJ3Nmz59Zji6XoJR/q1ow=\ndep\tgithub.com/acarl005/stripansi\tv0.0.0-20180116102854-5a71ef0e047d\th1:licZJFw2RwpHMqeKTCYkitsPqHNxTmd4SNR5r94FGM8=\ndep\tgithub.com/andybalholm/brotli\tv1.2.1\th1:R+f5xP285VArJDRgowrfb9DqL18yVK0gKAW/F+eTWro=\ndep\tgithub.com/apex/log\tv1.9.0\th1:FHtw/xuaM8AgmvDDTI9fiwoAL25Sq2cxojnZICUU8l0=\ndep\tgithub.com/avast/retry-go\tv3.0.0+incompatible\th1:4SOWQ7Qs+oroOTQOYnAHqelpCO0biHSxpiH9JdtuBj0=\ndep\tgithub.com/blacktop/go-dwarf\tv1.0.14\th1:OjmzfSgg/qAKckn2tWFebcgKgJ7HOqCj7bS+CiE1lrY=\ndep\tgithub.com/blacktop/go-macho\tv1.1.282\th1:DW3HYz5zVCT6+Jlp1+hxauYvEgxqZsGMvu8/1j4+Ibg=\ndep\tgithub.com/blacktop/go-plist\tv1.0.2\th1:DMX8uBiE308HWZkO9o37j7Z2b0neI3GSzN2caNa2zXk=\ndep\tgithub.com/bodgit/plumbing\tv1.3.0\th1:pf9Itz1JOQgn7vEOE7v7nlEfBykYqvUYioC61TwWCFU=\ndep\tgithub.com/bodgit/sevenzip\tv1.6.3\th1:t7K1jcgPnXdZyRHr68vq5L9vO/WmjDJEiGUwTR6i6gk=\ndep\tgithub.com/bodgit/windows\tv1.0.1\th1:tF7K6KOluPYygXa3Z2594zxlkbKPAOvqr97etrGNIz4=\ndep\tgithub.com/byteness/keyring\tv1.9.0\th1:9m+7pru+JkMJ8wxma5id5m6pSt2Zx/xPj77kyM+yAVE=\ndep\tgithub.com/byteness/percent\tv0.2.2\th1:vnIFh8WBR1xoC+U2etz0EMB1cgp+vsK6vynqTCeDziU=\ndep\tgithub.com/danieljoos/wincred\tv1.2.3\th1:v7dZC2x32Ut3nEfRH+vhoZGvN72+dQ/snVXo/vMFLdQ=\ndep\tgithub.com/deploymenttheory/go-macos-pkg\tv0.3.0\th1:1pbCbFpib7lzAdu0FUnCW5frhYtjEmqO1iNg0kIKthI=\ndep\tgithub.com/dustin/go-humanize\tv1.1.0\th1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=\ndep\tgithub.com/dvsekhvalnov/jose2go\tv1.8.0\th1:LqkkVKAlHFfH9LOEl5fe4p/zL02OhWE7pCufMBG2jLA=\ndep\tgithub.com/dylibso/observe-sdk/go\tv0.0.0-20240828172851-9145d8ad07e1\th1:idfl8M8rPW93NehFw5H1qqH8yG158t5POr+LX9avbJY=\ndep\tgithub.com/ebitengine/purego\tv0.10.2\th1:W809HbnvzAxgdm+aOvlSekrM16wGCdT/e76+9tS7gzE=\ndep\tgithub.com/extism/go-sdk\tv1.7.1\th1:lWJos6uY+tRFdlIHR+SJjwFDApY7OypS/2nMhiVQ9Sw=\ndep\tgithub.com/fatih/color\tv1.19.0\th1:Zp3PiM21/9Ld6FzSKyL5c/BULoe/ONr9KlbYVOfG8+w=\ndep\tgithub.com/go-compressions/lzfse\tv0.3.0\th1:slxIjY9HeG2llJSoXTwTnQ+u/iKMbr2WHUwaNAl/2yI=\ndep\tgithub.com/gobwas/glob\tv0.2.3\th1:A4xDbljILXROh+kObIiy5kIaPYD8e96x1tgBhUI5J+Y=\ndep\tgithub.com/google/jsonschema-go\tv0.4.3\th1:/DBOLZTfDow7pe2GmaJNhltueGTtDKICi8V8p+DQPd0=\ndep\tgithub.com/hashicorp/golang-lru/v2\tv2.0.7\th1:a+bsQ5rvGLjzHuww6tVxozPZFVghXaHOwFs4luLUK2k=\ndep\tgithub.com/ianlancetaylor/demangle\tv0.0.0-20251118225945-96ee0021ea0f\th1:Fnl4pzx8SR7k7JuzyW8lEtSFH6EQ8xgcypgIn8pcGIE=\ndep\tgithub.com/inconshreveable/mousetrap\tv1.1.0\th1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=\ndep\tgithub.com/juju/go4\tv0.0.0-20160222163258-40d72ab9641a\th1:45JtCyuNYE+QN9aPuR1ID9++BQU+NMTMudHSuaK0Las=\ndep\tgithub.com/juju/persistent-cookiejar\tv1.0.0\th1:Ag7+QLzqC2m+OYXy2QQnRjb3gTkEBSZagZ6QozwT3EQ=\ndep\tgithub.com/klauspost/compress\tv1.18.7\th1:aUyZsS4kH3QTKurYhAOwAHxllVPnOthb3vPfnF1Ehjw=\ndep\tgithub.com/majd/go-apfs\tv1.0.29\th1:UogjWvwkvNIcDRjiEQvIpOxrK5PgFo48yRern2mnrVM=\ndep\tgithub.com/mattn/go-colorable\tv0.1.14\th1:9A9LHSqF/7dyVVX6g0U9cwm9pG3kP9gSzcuIPHPsaIE=\ndep\tgithub.com/mattn/go-isatty\tv0.0.22\th1:j8l17JJ9i6VGPUFUYoTUKPSgKe/83EYU2zBC7YNKMw4=\ndep\tgithub.com/mattn/go-runewidth\tv0.0.16\th1:E5ScNMtiwvlvB5paMFdw9p4kSQzbXFikJ5SQO6TULQc=\ndep\tgithub.com/mitchellh/colorstring\tv0.0.0-20190213212951-d06e56a500db\th1:62I3jR2EmQ4l5rM/4FEfDWcRD+abF5XlKShorW5LRoQ=\ndep\tgithub.com/modelcontextprotocol/go-sdk\tv1.8.0\th1:KIvahhYqwtbeniWVPs3TcXEA7b8jEtwfBpOTAI+Urx4=\ndep\tgithub.com/opentracing/opentracing-go\tv1.2.0\th1:uEJPy/1a5RIPAJ0Ov+OIO8OxWu77jEv+1B0VhjKrZUs=\ndep\tgithub.com/pierrec/lz4/v4\tv4.1.29\th1:CDQY6qZOLI4DW0Nx6R1vRrifrCeQHnNXkMb0hZWXFjg=\ndep\tgithub.com/pkg/errors\tv0.9.1\th1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=\ndep\tgithub.com/rivo/uniseg\tv0.4.7\th1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=\ndep\tgithub.com/rs/zerolog\tv1.28.0\th1:MirSo27VyNi7RJYP3078AA1+Cyzd2GB66qy3aUHvsWY=\ndep\tgithub.com/schollz/progressbar/v3\tv3.19.1\th1:iv8BgwOvdML/S3p84uBpy/IMigv4U9594vPZYa2EdrU=\ndep\tgithub.com/segmentio/asm\tv1.1.3\th1:WM03sfUOENvvKexOLp+pCqgb/WDjsi7EK8gIsICtzhc=\ndep\tgithub.com/segmentio/encoding\tv0.5.4\th1:OW1VRern8Nw6ITAtwSZ7Idrl3MXCFwXHPgqESYfvNt0=\ndep\tgithub.com/spf13/afero\tv1.15.0\th1:b/YBCLWAJdFWJTN9cLhiXXcD7mzKn9Dm86dNnfyQw1I=\ndep\tgithub.com/spf13/cobra\tv1.10.2\th1:DMTTonx5m65Ic0GOoRY2c16WCbHxOOw6xxezuLaBpcU=\ndep\tgithub.com/spf13/pflag\tv1.0.10\th1:4EBh2KAYBwaONj6b2Ye1GiHfwjqyROoF4RwYO+vPwFk=\ndep\tgithub.com/stangelandcl/ppmd\tv0.1.0\th1:0gOKtSdWyXxpRW55H/dZ3AgaJqjrtlIrAvsokFwp7ug=\ndep\tgithub.com/tetratelabs/wabin\tv0.0.0-20230304001439-f6f874872834\th1:ZF+QBjOI+tILZjBaFj3HgFonKXUcwgJ4djLb6i42S3Q=\ndep\tgithub.com/tetratelabs/wazero\tv1.11.0\th1:+gKemEuKCTevU4d7ZTzlsvgd1uaToIDtlQlmNbwqYhA=\ndep\tgithub.com/thediveo/enumflag/v2\tv2.0.1\th1:2bmWZPD2uSARDsOjXIdLRlNcYBFNF9xX0RNUNF2vKic=\ndep\tgithub.com/uber/jaeger-client-go\tv2.30.0+incompatible\th1:D6wyKGCecFaSRUpo8lCVbaOOb6ThwMmTEbhRwtKR97o=\ndep\tgithub.com/uber/jaeger-lib\tv2.4.1+incompatible\th1:td4jdvLcExb4cBISKIpHuGoVXh+dVKhn2Um6rjCsSsg=\ndep\tgithub.com/ulikunitz/xz\tv0.5.17\th1:flR0y/x1hgM8EGV1AW3Xll6T413G0glV8UfBwR617V4=\ndep\tgithub.com/vbauerster/mpb/v7\tv7.5.3\th1:BkGfmb6nMrrBQDFECR/Q7RkKCw7ylMetCb4079CGs4w=\ndep\tgithub.com/xi2/xz\tv0.0.0-20171230120015-48954b6210f8\th1:nIPpBwaJSVYIxUFsDv3M8ofmx9yWTog9BfvIu0q41lo=\ndep\tgithub.com/yosida95/uritemplate/v3\tv3.0.2\th1:Ed3Oyj9yrmi9087+NczuL5BwkIc4wvTb5zIM+UJPGz4=\ndep\tgo.opentelemetry.io/proto/otlp\tv1.9.0\th1:l706jCMITVouPOqEnii2fIAuO3IVGBRPV5ICjceRb/A=\ndep\tgo.uber.org/atomic\tv1.11.0\th1:ZvwS0R+56ePWxUNi+Atn9dWONBPp/AUETXlHW0DxSjE=\ndep\tgo4.org\tv0.0.0-20260112195520-a5071408f32f\th1:ziUVAjmTPwQMBmYR1tbdRFJPtTcQUI12fH9QQjfb0Sw=\ndep\tgolang.org/x/exp\tv0.0.0-20220722155223-a9213eeb770e\th1:+WEEuIdZHnUeJJmEUjyYC2gfUMj69yZXw17EnHg/otA=\ndep\tgolang.org/x/net\tv0.58.0\th1:ynWG7rqYi4ccpTEuPZ2QGWHktVEM9DMCj9yzDE0Q7To=\ndep\tgolang.org/x/oauth2\tv0.35.0\th1:Mv2mzuHuZuY2+bkyWXIHMfhNdJAdwW3FuWeCPYN5GVQ=\ndep\tgolang.org/x/sync\tv0.23.0\th1:KameEIfc1IkluZyXWLn39Wd4tURc6GbCiISGiZm2bQk=\ndep\tgolang.org/x/sys\tv0.48.0\th1:bbX/i/6MgT9BVLM9RT1thmxL04yeTAhbEz4SyadbXoo=\ndep\tgolang.org/x/term\tv0.46.0\th1:3+OXuTbaKDgwk8jTi3aSLHRlmWqHEUDUtxnbFigO4YE=\ndep\tgolang.org/x/text\tv0.42.0\th1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=\ndep\tgolang.org/x/time\tv0.15.0\th1:bbrp8t3bGUeFOx08pvsMYRTCVSMk89u4tKbNOZbp88U=\ndep\tgoogle.golang.org/protobuf\tv1.36.11\th1:fV6ZwhNocDyBLK0dj+fg8ektcVegBBuEolpbTQyBNVE=\ndep\tgopkg.in/errgo.v1\tv1.0.1\th1:oQFRXzZ7CkBGdm1XZm/EbQYaYNNEElNBOd09M6cqNso=\ndep\tgopkg.in/retry.v1\tv1.0.3\th1:a9CArYczAVv6Qs6VGoLMio99GEs7kY9UzSF9+LD+iGs=\ndep\thowett.net/plist\tv1.0.1\th1:37GdZ8tP09Q35o9ych3ehygcsL+HqKSwzctveSlarvM=\nbuild\t-buildmode=exe\nbuild\t-compiler=gc\nbuild\t-ldflags=\"-X github.com/majd/ipatool/v2/cmd.version=2.8.1\"\nbuild\tCGO_ENABLED=0\nbuild\tGOARCH=amd64\nbuild\tGOOS=windows\nbuild\tGOAMD64=v1\nbuild\tvcs=git\nbuild\tvcs.revision=3e84853e2e5d60540a5022b64895d496910144eb\nbuild\tvcs.time=2026-11-11T23:30:19Z\nbuild\tvcs.modified=true\n"
+  },
+  "limitations": [
+    "Build metadata is a claim embedded by the binary builder, not independent source attestation.",
+    "Unicorn, Qt native components and runtime downloads need separate review.",
+    "No known advisory match is not a security guarantee."
+  ],
+  "package_count": 180,
+  "packages_with_matches": 4,
+  "results": [
+    {
+      "query": {
+        "package": {
+          "name": "aiofiles",
+          "ecosystem": "PyPI"
+        },
+        "version": "25.1.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "altgraph",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.17.5"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "annotated-doc",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.0.7"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "annotated-types",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.8.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "ansilogs",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.2.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "anyio",
+          "ecosystem": "PyPI"
+        },
+        "version": "4.16.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "apple-symbols",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.0.5"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "arrow",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.4.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "ASGIMiddlewareStaticFile",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.7.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "asgiref",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.13.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "ASGIWebDAV",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.3.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "asn1",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.8.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "asttokens",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.0.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "av",
+          "ecosystem": "PyPI"
+        },
+        "version": "19.0.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "bpylist2",
+          "ecosystem": "PyPI"
+        },
+        "version": "4.1.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "bytestruct",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.2.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "certifi",
+          "ecosystem": "PyPI"
+        },
+        "version": "2026.11.20"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "cffi",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.1.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "chardet",
+          "ecosystem": "PyPI"
+        },
+        "version": "7.7.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "charset-normalizer",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.5.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "click",
+          "ecosystem": "PyPI"
+        },
+        "version": "8.5.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "colorama",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.4.6"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "construct",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.10.70"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "cryptography",
+          "ecosystem": "PyPI"
+        },
+        "version": "50.0.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "daemonize",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.5.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "dataclass-wizard",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.0.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "defusedxml",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.7.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "developer_disk_image",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.3.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "enum-compat",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.0.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "executing",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.3.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "fastapi",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.165.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "h11",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.16.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "hyperframe",
+          "ecosystem": "PyPI"
+        },
+        "version": "6.1.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "idna",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.20"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "ifaddr",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.2.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "ipsw-parser",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.9.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "ipython",
+          "ecosystem": "PyPI"
+        },
+        "version": "9.19.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "ipython_pygments_lexers",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.1.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "jedi",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.20.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "lzfse",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.4.2.post1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "markdown-it-py",
+          "ecosystem": "PyPI"
+        },
+        "version": "4.3.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "matplotlib-inline",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.2.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "mdurl",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.1.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "opack2",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.2.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "opentelemetry-api",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.45.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "packaging",
+          "ecosystem": "PyPI"
+        },
+        "version": "26.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "parso",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.8.7"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pefile",
+          "ecosystem": "PyPI"
+        },
+        "version": "2024.8.26"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pillow",
+          "ecosystem": "PyPI"
+        },
+        "version": "13.0.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pip",
+          "ecosystem": "PyPI"
+        },
+        "version": "26.2.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pmd-net-addr",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.0.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pmd-net-proto",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.0.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pmd-pytcp",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.3.9"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "prompt_toolkit",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.0.53"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "psutil",
+          "ecosystem": "PyPI"
+        },
+        "version": "7.2.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pure_eval",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.2.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pycparser",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.12"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pycrashreport",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.10.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pycryptodome",
+          "ecosystem": "PyPI"
+        },
+        "version": "4.7.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pydantic",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.14.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pydantic_core",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.50.5"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "Pygments",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.21.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pygnuutils",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.1.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pyimg4",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.8.9"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pyinstaller",
+          "ecosystem": "PyPI"
+        },
+        "version": "6.22.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pyinstaller-hooks-contrib",
+          "ecosystem": "PyPI"
+        },
+        "version": "2026.10"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pyiosbackup",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.2.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pykdebugparser",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.10.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pylzss",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.3.9"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pymobiledevice3",
+          "ecosystem": "PyPI"
+        },
+        "version": "11.67.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "PySide6",
+          "ecosystem": "PyPI"
+        },
+        "version": "6.12.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "PySide6_Addons",
+          "ecosystem": "PyPI"
+        },
+        "version": "6.12.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "PySide6_Essentials",
+          "ecosystem": "PyPI"
+        },
+        "version": "6.12.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "PySide6_Pdf",
+          "ecosystem": "PyPI"
+        },
+        "version": "6.12.0.140"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "PySide6_WebEngine",
+          "ecosystem": "PyPI"
+        },
+        "version": "6.12.0.140"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "python-dateutil",
+          "ecosystem": "PyPI"
+        },
+        "version": "4.0.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "python-dotenv",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.2.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "python-pcapng",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.1.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pytun-pmd3",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.0.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pywin32",
+          "ecosystem": "PyPI"
+        },
+        "version": "312"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pywin32-ctypes",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.2.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "pywinpty",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.0.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "qh3",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.9.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "questionary",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.1.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "remotezip2",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.0.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "requests",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.34.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "rich",
+          "ecosystem": "PyPI"
+        },
+        "version": "15.0.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "setuptools",
+          "ecosystem": "PyPI"
+        },
+        "version": "84.2.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "shellingham",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.5.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "shiboken6",
+          "ecosystem": "PyPI"
+        },
+        "version": "6.12.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "stack-data",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.6.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "starlette",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.10.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "symbolicator-server",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.7.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "termcolor",
+          "ecosystem": "PyPI"
+        },
+        "version": "3.3.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "traitlets",
+          "ecosystem": "PyPI"
+        },
+        "version": "5.16.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "typer",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.29.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "typer-injector",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.3.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "typing_extensions",
+          "ecosystem": "PyPI"
+        },
+        "version": "4.16.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "typing-inspection",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.4.5"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "tzdata",
+          "ecosystem": "PyPI"
+        },
+        "version": "2026.6"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "urllib3",
+          "ecosystem": "PyPI"
+        },
+        "version": "2.8.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "uvicorn",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.55.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "wcwidth",
+          "ecosystem": "PyPI"
+        },
+        "version": "0.9.5"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "wsproto",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.3.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "xmltodict",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.0.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/1Password/connect-sdk-go",
+          "ecosystem": "Go"
+        },
+        "version": "v1.5.4-0.20250417152128-c154b387248b"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/1password/onepassword-sdk-go",
+          "ecosystem": "Go"
+        },
+        "version": "v0.4.1-beta.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/VividCortex/ewma",
+          "ecosystem": "Go"
+        },
+        "version": "v1.2.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/acarl005/stripansi",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20180116102854-5a71ef0e047d"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/andybalholm/brotli",
+          "ecosystem": "Go"
+        },
+        "version": "v1.2.1"
+      },
+      "response": {
+        "vulns": [
+          {
+            "id": "GO-2026-6888",
+            "modified": "2026-11-26T10:57:26.894485Z"
+          }
+        ]
+      }
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/apex/log",
+          "ecosystem": "Go"
+        },
+        "version": "v1.9.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/avast/retry-go",
+          "ecosystem": "Go"
+        },
+        "version": "v3.0.0+incompatible"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/blacktop/go-dwarf",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.14"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/blacktop/go-macho",
+          "ecosystem": "Go"
+        },
+        "version": "v1.1.282"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/blacktop/go-plist",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/bodgit/plumbing",
+          "ecosystem": "Go"
+        },
+        "version": "v1.3.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/bodgit/sevenzip",
+          "ecosystem": "Go"
+        },
+        "version": "v1.6.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/bodgit/windows",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/byteness/keyring",
+          "ecosystem": "Go"
+        },
+        "version": "v1.9.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/byteness/percent",
+          "ecosystem": "Go"
+        },
+        "version": "v0.2.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/danieljoos/wincred",
+          "ecosystem": "Go"
+        },
+        "version": "v1.2.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/deploymenttheory/go-macos-pkg",
+          "ecosystem": "Go"
+        },
+        "version": "v0.3.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/dustin/go-humanize",
+          "ecosystem": "Go"
+        },
+        "version": "v1.1.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/dvsekhvalnov/jose2go",
+          "ecosystem": "Go"
+        },
+        "version": "v1.8.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/dylibso/observe-sdk/go",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20240828172851-9145d8ad07e1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/ebitengine/purego",
+          "ecosystem": "Go"
+        },
+        "version": "v0.10.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/extism/go-sdk",
+          "ecosystem": "Go"
+        },
+        "version": "v1.7.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/fatih/color",
+          "ecosystem": "Go"
+        },
+        "version": "v1.19.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/go-compressions/lzfse",
+          "ecosystem": "Go"
+        },
+        "version": "v0.3.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/gobwas/glob",
+          "ecosystem": "Go"
+        },
+        "version": "v0.2.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/google/jsonschema-go",
+          "ecosystem": "Go"
+        },
+        "version": "v0.4.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/hashicorp/golang-lru/v2",
+          "ecosystem": "Go"
+        },
+        "version": "v2.0.7"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/ianlancetaylor/demangle",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20251118225945-96ee0021ea0f"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/inconshreveable/mousetrap",
+          "ecosystem": "Go"
+        },
+        "version": "v1.1.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/juju/go4",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20160222163258-40d72ab9641a"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/juju/persistent-cookiejar",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/klauspost/compress",
+          "ecosystem": "Go"
+        },
+        "version": "v1.18.7"
+      },
+      "response": {
+        "vulns": [
+          {
+            "id": "GO-2026-6865",
+            "modified": "2026-11-05T23:15:14.472777Z"
+          }
+        ]
+      }
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/majd/go-apfs",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.29"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/mattn/go-colorable",
+          "ecosystem": "Go"
+        },
+        "version": "v0.1.14"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/mattn/go-isatty",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.22"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/mattn/go-runewidth",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.16"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/mitchellh/colorstring",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20190213212951-d06e56a500db"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/modelcontextprotocol/go-sdk",
+          "ecosystem": "Go"
+        },
+        "version": "v1.8.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/opentracing/opentracing-go",
+          "ecosystem": "Go"
+        },
+        "version": "v1.2.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/pierrec/lz4/v4",
+          "ecosystem": "Go"
+        },
+        "version": "v4.1.29"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/pkg/errors",
+          "ecosystem": "Go"
+        },
+        "version": "v0.9.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/rivo/uniseg",
+          "ecosystem": "Go"
+        },
+        "version": "v0.4.7"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/rs/zerolog",
+          "ecosystem": "Go"
+        },
+        "version": "v1.28.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/schollz/progressbar/v3",
+          "ecosystem": "Go"
+        },
+        "version": "v3.19.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/segmentio/asm",
+          "ecosystem": "Go"
+        },
+        "version": "v1.1.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/segmentio/encoding",
+          "ecosystem": "Go"
+        },
+        "version": "v0.5.4"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/spf13/afero",
+          "ecosystem": "Go"
+        },
+        "version": "v1.15.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/spf13/cobra",
+          "ecosystem": "Go"
+        },
+        "version": "v1.10.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/spf13/pflag",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.10"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/stangelandcl/ppmd",
+          "ecosystem": "Go"
+        },
+        "version": "v0.1.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/tetratelabs/wabin",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20230304001439-f6f874872834"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/tetratelabs/wazero",
+          "ecosystem": "Go"
+        },
+        "version": "v1.11.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/thediveo/enumflag/v2",
+          "ecosystem": "Go"
+        },
+        "version": "v2.0.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/uber/jaeger-client-go",
+          "ecosystem": "Go"
+        },
+        "version": "v2.30.0+incompatible"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/uber/jaeger-lib",
+          "ecosystem": "Go"
+        },
+        "version": "v2.4.1+incompatible"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/ulikunitz/xz",
+          "ecosystem": "Go"
+        },
+        "version": "v0.5.17"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/vbauerster/mpb/v7",
+          "ecosystem": "Go"
+        },
+        "version": "v7.5.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/xi2/xz",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20171230120015-48954b6210f8"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "github.com/yosida95/uritemplate/v3",
+          "ecosystem": "Go"
+        },
+        "version": "v3.0.2"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "go.opentelemetry.io/proto/otlp",
+          "ecosystem": "Go"
+        },
+        "version": "v1.9.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "go.uber.org/atomic",
+          "ecosystem": "Go"
+        },
+        "version": "v1.11.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "go4.org",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20260112195520-a5071408f32f"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "golang.org/x/exp",
+          "ecosystem": "Go"
+        },
+        "version": "v0.0.0-20220722155223-a9213eeb770e"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "golang.org/x/net",
+          "ecosystem": "Go"
+        },
+        "version": "v0.58.0"
+      },
+      "response": {
+        "vulns": [
+          {
+            "id": "GO-2026-6603",
+            "modified": "2026-11-30T20:42:32.379661Z"
+          },
+          {
+            "id": "GO-2026-6610",
+            "modified": "2026-11-26T10:57:27.006307Z"
+          },
+          {
+            "id": "GO-2026-6611",
+            "modified": "2026-11-30T20:42:32.251286Z"
+          },
+          {
+            "id": "GO-2026-6612",
+            "modified": "2026-11-23T21:12:28.295006Z"
+          },
+          {
+            "id": "GO-2026-6617",
+            "modified": "2026-11-23T21:12:28.960393Z"
+          },
+          {
+            "id": "GO-2026-6860",
+            "modified": "2026-10-27T21:30:04.890809Z"
+          },
+          {
+            "id": "GO-2026-6866",
+            "modified": "2026-10-27T21:45:08.978077Z"
+          }
+        ]
+      }
+    },
+    {
+      "query": {
+        "package": {
+          "name": "golang.org/x/oauth2",
+          "ecosystem": "Go"
+        },
+        "version": "v0.35.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "golang.org/x/sync",
+          "ecosystem": "Go"
+        },
+        "version": "v0.23.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "golang.org/x/sys",
+          "ecosystem": "Go"
+        },
+        "version": "v0.48.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "golang.org/x/term",
+          "ecosystem": "Go"
+        },
+        "version": "v0.46.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "golang.org/x/text",
+          "ecosystem": "Go"
+        },
+        "version": "v0.42.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "golang.org/x/time",
+          "ecosystem": "Go"
+        },
+        "version": "v0.15.0"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "google.golang.org/protobuf",
+          "ecosystem": "Go"
+        },
+        "version": "v1.36.11"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "gopkg.in/errgo.v1",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "gopkg.in/retry.v1",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.3"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "howett.net/plist",
+          "ecosystem": "Go"
+        },
+        "version": "v1.0.1"
+      },
+      "response": {}
+    },
+    {
+      "query": {
+        "package": {
+          "name": "stdlib",
+          "ecosystem": "Go"
+        },
+        "version": "1.26.5"
+      },
+      "response": {
+        "vulns": [
+          {
+            "id": "GO-2026-5026",
+            "modified": "2026-11-23T21:12:28.671130Z"
+          },
+          {
+            "id": "GO-2026-5942",
+            "modified": "2026-08-17T12:25:32.471119Z"
+          },
+          {
+            "id": "GO-2026-5972",
+            "modified": "2026-11-25T10:42:40.412253Z"
+          },
+          {
+            "id": "GO-2026-6088",
+            "modified": "2026-11-25T10:42:41.216950Z"
+          },
+          {
+            "id": "GO-2026-6089",
+            "modified": "2026-11-25T10:42:40.259619Z"
+          },
+          {
+            "id": "GO-2026-6090",
+            "modified": "2026-11-25T10:42:40.801333Z"
+          },
+          {
+            "id": "GO-2026-6091",
+            "modified": "2026-11-25T10:42:40.318146Z"
+          },
+          {
+            "id": "GO-2026-6218",
+            "modified": "2026-11-25T10:42:40.213289Z"
+          },
+          {
+            "id": "GO-2026-6599",
+            "modified": "2026-11-23T21:12:28.554776Z"
+          },
+          {
+            "id": "GO-2026-6600",
+            "modified": "2026-11-25T10:42:41.066275Z"
+          },
+          {
+            "id": "GO-2026-6603",
+            "modified": "2026-11-30T20:42:32.379661Z"
+          },
+          {
+            "id": "GO-2026-6604",
+            "modified": "2026-10-16T09:55:42.275912Z"
+          },
+          {
+            "id": "GO-2026-6605",
+            "modified": "2026-11-23T21:12:29.041759Z"
+          },
+          {
+            "id": "GO-2026-6607",
+            "modified": "2026-11-25T10:42:41.123111Z"
+          },
+          {
+            "id": "GO-2026-6608",
+            "modified": "2026-11-25T10:42:40.098175Z"
+          },
+          {
+            "id": "GO-2026-6609",
+            "modified": "2026-11-25T10:42:40.590046Z"
+          },
+          {
+            "id": "GO-2026-6610",
+            "modified": "2026-11-26T10:57:27.006307Z"
+          },
+          {
+            "id": "GO-2026-6611",
+            "modified": "2026-11-30T20:42:32.251286Z"
+          },
+          {
+            "id": "GO-2026-6612",
+            "modified": "2026-11-23T21:12:28.295006Z"
+          },
+          {
+            "id": "GO-2026-6613",
+            "modified": "2026-11-23T21:12:29.108905Z"
+          },
+          {
+            "id": "GO-2026-6617",
+            "modified": "2026-11-23T21:12:28.960393Z"
+          },
+          {
+            "id": "GO-2026-6809",
+            "modified": "2026-11-25T10:42:40.876793Z"
+          },
+          {
+            "id": "GO-2026-6859",
+            "modified": "2026-11-27T06:55:58.276140Z"
+          }
+        ]
+      }
+    }
+  ]
+}

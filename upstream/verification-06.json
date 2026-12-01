@@ -1,0 +1,32 @@
+{
+  "version": "0.6.0-dev",
+  "python_tests_passed": 31,
+  "go_packages_passed": [
+    "pkg/appstore",
+    "cmd/gg"
+  ],
+  "frozen_checks": {
+    "gui": "ok",
+    "store_source": "ok",
+    "verification_dialog": "ok",
+    "received_code_entry": "ok",
+    "usb_import": "ok",
+    "ipatool_integrity": "ok",
+    "public_artwork": "ok",
+    "pseudoterminal": "GG IPA Engine version 0.6.0-dev"
+  },
+  "startup_shutdown": "passed with isolated profile and background USB probing",
+  "one_action_install": "synthetic tested; no new physical installation performed",
+  "prior_physical_google_translate_install_and_launch": "user confirmed",
+  "current_history_diagnostic": {
+    "unfiltered_records": 470,
+    "requested_sber_id_present": false,
+    "unclassified_records": 0
+  },
+  "missing_app_resolver": "matching authenticated redownload metadata; no license acquisition or IPA transfer; synthetic tests passed",
+  "live_missing_sber_recovery": "not performed",
+  "dark_theme": "default; rendered and inspected",
+  "automatic_updates": "deferred pending signed release source",
+  "engine_sha256": "e7282a561916ad48dc03c3a40aeb45d9899360bebeca75ffa869bac7804f7e71",
+  "independent_audit": "not performed"
+}

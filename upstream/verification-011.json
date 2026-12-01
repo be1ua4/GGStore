@@ -1,0 +1,32 @@
+{
+  "wrapper_version": "0.11",
+  "engine": "unchanged from 0.10",
+  "python_tests_passed": 49,
+  "layout": {
+    "desktop_window_logical": [1536,790],
+    "desktop_pixel_ratio": 1.25,
+    "desktop_fully_visible_rows": 21,
+    "desktop_table_height_fraction": 0.813,
+    "small_window_logical": [910,485],
+    "small_pixel_ratio": 1.5,
+    "small_fully_visible_rows": 11,
+    "row_height_logical": 28,
+    "action_bar_height_logical": 42,
+    "toolbar_height_logical": 30,
+    "idle_status_visible": false,
+    "long_selected_name": "elided; footer does not grow",
+    "phone_name": "elided with full tooltip; compact fixed-width header pill",
+    "default_startup": "maximized within desktop work area"
+  },
+  "changes": [
+    "compact single header and single library toolbar",
+    "small flat selection bar instead of oversized card",
+    "removed repeated idle instructions and version footer",
+    "recovery and about moved to overflow menu",
+    "custom drawn combo chevrons, compact controls and scrollbar",
+    "more compact App Store search results"
+  ],
+  "visual_review": "synthetic 500-record library rendered and inspected at 125 percent; small-window geometry checked at 150 percent",
+  "screenshots": ["screenshots/compact-library-011.png","screenshots/compact-small-011.png"],
+  "new_account_operations_or_device_installations": "none"
+}

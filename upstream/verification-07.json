@@ -1,0 +1,21 @@
+{
+  "wrapper_version": "0.7",
+  "engine_version": "0.6.0-dev unchanged",
+  "python_tests_passed": 36,
+  "installed_inventory": "read-only lookup of user apps on connected USB devices; no pairing or app modification",
+  "live_inventory_check": "upstream/inventory-check-07.json",
+  "phone_inventory_persistence": "memory only; removed on disconnect; refreshed on reconnect or manual refresh",
+  "ownership": "phone presence never marks a record as purchased by the current account; Apple download checks still required",
+  "sensitive_metadata": "iTunesMetadata reduced to itemId; owner/account fields not retained in app records or reports",
+  "unknown_store_id": "record visible; installation disabled",
+  "theme": "dark; synthetic merged library screenshot rendered and inspected",
+  "frozen_checks": "passed; upstream/frozen-check-07.json",
+  "isolated_packaged_startup_shutdown": "passed",
+  "new_physical_install": "not performed",
+  "limits": [
+    "not an archive of previously deleted device apps",
+    "does not extract an installed IPA",
+    "does not establish Apple redownload availability or ownership from phone presence",
+    "independent security audit not performed"
+  ]
+}

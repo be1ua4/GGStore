@@ -1,0 +1,22 @@
+{
+  "version": "0.4.1-dev",
+  "python_tests_passed": 23,
+  "go_packages_passed": [
+    "cmd/gg",
+    "internal/storeauth"
+  ],
+  "frozen_checks": {
+    "gui": "ok",
+    "verification_dialog": "ok",
+    "received_code_entry": "ok",
+    "usb_import": "ok",
+    "ipatool_integrity": "ok",
+    "pseudoterminal": "GG IPA Engine version 0.4.1-dev"
+  },
+  "engine_sha256": "73646eec3530ab4936b61578e496fc31fbe112c6d9aa2b59d53eb3c182542d7a",
+  "received_code_without_send_acknowledgement": "synthetic regression passed",
+  "live_delivery": "user reported code received in 0.4",
+  "live_store_code_acceptance": "not verified",
+  "location_of_notification": "user reports USA with European VPN; cause not verified",
+  "independent_audit": "not performed"
+}

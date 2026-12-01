@@ -1,0 +1,23 @@
+{
+  "wrapper_version": "0.9",
+  "engine_version": "0.6.0-dev with numeric download progress",
+  "engine_sha256": "dacb2227faf626e9cc169dd33a15b9e16e84acd94623ea1ce64e2132e90b8afd",
+  "python_tests_passed": 45,
+  "packaged_gui_engine_verification_dialog": "passed; upstream/frozen-check-09.json",
+  "packaged_isolated_startup_shutdown": "passed",
+  "go_tests_passed": ["cmd/gg", "pkg/appstore"],
+  "repeat_engine_build_match": true,
+  "advisory_packages_checked": 142,
+  "advisory_matches": 0,
+  "offloaded_inventory": "ShowPlaceholders plus IsDemotedApp and IsPlaceholder; synthetic classification and merge tests passed",
+  "live_offloaded_inventory": "not verified this turn: no USB device was present at the diagnostic; upstream/offloaded-check-09.json",
+  "observed_history": "per device, DPAPI protected; display identity fields only; encrypted roundtrip, isolation, lost-ID recovery, corruption handling and ownership provenance tested",
+  "download_progress": "actual progressbar byte count and HTTP response total; numeric allowlist only; unknown total uses byte count and indeterminate bar",
+  "install_progress": "iOS PercentComplete; upload and final verification are separate indeterminate stages",
+  "update_action": "fresh server download for installed apps; cached older package is not reused for update",
+  "inventory_refresh": "on connect, manual refresh, after successful installation and at most 60-second cache age",
+  "dark_ui": "synthetic status/progress screenshot rendered and inspected",
+  "vk_mail_download": "user confirmed on previous build; not a new tool-driven install",
+  "new_physical_install": "not performed",
+  "limits": ["History starts with observed records, not all prior device deletions", "Phone presence and remembered entries do not confer account ownership", "No independent security audit"]
+}

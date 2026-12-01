@@ -1,0 +1,22 @@
+{
+  "wrapper_version": "0.10",
+  "engine_sha256": "6b5f7e32a48d1ec35a59159975e705db514ed07543c5a91540332355154a494a",
+  "repeat_engine_build_match": true,
+  "python_tests_passed": 47,
+  "packaged_gui_engine_verification_dialog": "passed; upstream/frozen-check-010.json",
+  "packaged_isolated_startup_shutdown": "passed",
+  "go_tests_passed": ["cmd/gg", "pkg/appstore"],
+  "advisory_packages_checked": 142,
+  "advisory_matches": 0,
+  "library_filters": ["all", "installed", "offloaded", "pending", "absent"],
+  "sort_orders": ["original", "name", "device state"],
+  "search": "live Apple public catalog query passed, current account storefront; 35 results with explicit free price and developer fields",
+  "max": "no exact MAX title result in the current storefront's returned search results; not a proof of worldwide absence",
+  "public_catalog_privacy": "separate HTTP client; no account jar or secret headers; HTTPS Apple hosts; redirects blocked; 20-second timeout; 4 MiB response limit; tests passed",
+  "storefront_mapping": "404 from retired availableStoreFronts list falls back to exact numeric storefront JSON; no guessed region; synthetic and live tests passed",
+  "new_free_license": "explicit user action only; fresh price-presence, zero-price and identity verification; request price 0; no paid or Arcade retry; no age/terms assertions; synthetic request and rejection tests passed",
+  "new_free_license_live_test": "not performed on the user's account",
+  "new_physical_install": "not performed",
+  "dark_ui": "library filters and App Store dialog rendered with synthetic records and inspected",
+  "independent_security_audit": "not performed"
+}

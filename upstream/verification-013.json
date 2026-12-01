@@ -1,0 +1,15 @@
+{
+  "wrapper_version": "0.13",
+  "engine": "unchanged from 0.10",
+  "python_tests_passed": 55,
+  "python_test_runner": "tools/run_tests.py; explicit widget/application teardown; process exit 0",
+  "favorites": ["Happ 6504287215", "Online 6742457200", "Alfoto 6755534634", "MAX 6739530834"],
+  "vmeste": "excluded at user request",
+  "favorites_without_account": "visible; clicking opens exact card, no backend calls or installation",
+  "entitlement": "favorite identity never establishes ownership or a free acquisition price",
+  "authenticated_metadata_checks": "MAX and Alfoto resolved on the current account; upstream/pinned-metadata-013.json",
+  "actual_download_or_install": "none in this verification",
+  "visual_review": "screenshots/favorites-library-013.png inspected; 21 complete rows, 42px action bar, 30px toolbar",
+  "packaged_checks": "passed; upstream/frozen-check-013.json; isolated startup and shutdown process exit 0",
+  "shutdown_regression": "explicit destruction of Qt widgets before QApplication in both runtime and self-check; source and packaged startup/shutdown passed"
+}

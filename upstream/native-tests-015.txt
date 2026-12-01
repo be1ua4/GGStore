@@ -1,0 +1,7 @@
+ok  	github.com/majd/ipatool/v2/cmd/gg	0.322s
+ok  	github.com/majd/ipatool/v2/internal/ggsecurity	0.653s
+ok  	github.com/majd/ipatool/v2/internal/storeauth	0.533s
+ok  	github.com/majd/ipatool/v2/internal/sap/assets	0.516s
+ok  	github.com/majd/ipatool/v2/internal/sap/unicorn	0.582s
+ok  	github.com/majd/ipatool/v2/internal/store/emulator	20.501s
+ok  	github.com/majd/ipatool/v2/pkg/appstore	18.047s

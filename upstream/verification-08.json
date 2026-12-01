@@ -1,0 +1,22 @@
+{
+  "wrapper_version": "0.8",
+  "engine_version": "0.6.0-dev unchanged",
+  "python_tests_passed": 41,
+  "packaged_gui_engine_verification_dialog_checks": "passed; upstream/frozen-check-08.json",
+  "packaged_isolated_startup_shutdown": "passed",
+  "live_checks": {
+    "report": "upstream/missing-apps-check-08.json",
+    "phone_user_apps": 124,
+    "phone_icons_read": 124,
+    "bank_icon": "read by SpringBoard getIconPNGData and decoded with the application's IconLoader; no public network required",
+    "vk_mail_store_id": "1563419339",
+    "vk_mail_identity_source": "https://help.mail.ru/vkmail/app_ios/app/launch/ links to https://apps.apple.com/ru/app/vk-mail/id1563419339",
+    "vk_mail_on_phone": false,
+    "vk_mail_in_raw_purchase_history": false,
+    "vk_mail_authenticated_redownload_metadata": "verified for current session; backend stores reduced recovered app record in account-scoped DPAPI storage"
+  },
+  "catalog_completion": "only two verified IDs: VK Mail and requested Online; successful authenticated resolve-owned responses only; no new license acquisition",
+  "device_icons": "memory only; bounded per image, total bytes and operation time; PNG decoded with dimension limits; public Apple artwork fallback",
+  "new_ipa_download_or_install": "not performed",
+  "independent_security_audit": "not performed"
+}

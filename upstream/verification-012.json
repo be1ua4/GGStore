@@ -1,0 +1,20 @@
+{
+  "wrapper_version": "0.12",
+  "engine": "unchanged from 0.10/0.11",
+  "python_tests_passed": 53,
+  "packaged_checks": "passed; upstream/frozen-check-012.json, including stalled-search close",
+  "packaged_isolated_startup_shutdown": "passed",
+  "search_transport": "Qt asynchronous HTTP; no QThread, subprocess or PTY in search dialog",
+  "close_regression": "simulated permanently stalled reply: close returns under 0.2 seconds and aborts reply; deadline and late-result suppression tested",
+  "source_self_check": "passed, including a stalled-search close check added to main.py",
+  "public_search_deadline_ms": 15000,
+  "public_search_limit_bytes": 4194304,
+  "public_search_live": "passed without account; 14 results for happ in RU; upstream/qt-search-check-012.json",
+  "offline_name_search": "seed identity records plus current in-memory library/device/history records; no network or login required",
+  "seed_catalog": ["VK Mail 1563419339", "Online 6742457200", "Happ global 6504287215"],
+  "seed_catalog_limit": "small verified identity index, not a complete archive of removed apps; no IPA binaries embedded",
+  "archive_install": "sign in if needed; authenticated resolve-owned first; only then install to the snapshotted chosen device",
+  "license_acquisition_for_archived_records": "never attempted; archived identity does not establish entitlement",
+  "new_real_license_acquisition_or_install": "none",
+  "visual_review": "offline Happ search without account rendered and inspected"
+}

@@ -1,0 +1,22 @@
+{
+  "wrapper_version": "0.14",
+  "engine": "unchanged from 0.10",
+  "python_tests_passed": 58,
+  "test_command": ".build-venv/Scripts/python.exe tools/run_tests.py",
+  "test_process_exit": 0,
+  "favorites": "four normal library rows with star marks; available before sign-in; stable ordering above other apps",
+  "favorite_ids": ["6504287215", "6742457200", "6755534634", "6739530834"],
+  "provenance": "existing purchase/device record decorated in place; missing identities marked catalogOnly, inPurchases false, access unchecked; purchases never mutated",
+  "toolbar": "search, state/favorites filter, refresh, find-app dialog; sorting moved into overflow menu",
+  "primary_action": "one contextual footer button: sign in, connect phone, install, redownload or update",
+  "signed_out": "compact sign-in banner and four favorite rows; no automatic public artwork requests before sign-in",
+  "account_stats": "raw purchase count retained in counter tooltip separately from combined list count",
+  "cancellation": "sign-in cancellation leaves sign-in and favorite rows accessible",
+  "visual_review": ["screenshots/unified-library-014.png", "screenshots/unified-library-small-014.png", "screenshots/unified-welcome-014.png"],
+  "desktop_visible_rows": 21,
+  "small_window_visible_rows": 11,
+  "row_height_logical": 28,
+  "action_bar_height_logical": 42,
+  "packaged_checks": "passed; upstream/frozen-check-014.json; startup/shutdown exit 0; inline favorite rows and stalled-search cancellation verified in packaged EXE",
+  "real_download_or_install": "none during this verification"
+}
