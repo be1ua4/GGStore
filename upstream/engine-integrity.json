@@ -5,7 +5,7 @@
   "source_directory": "backend/ipatool",
   "compiler": "go version go1.27.4 windows/amd64",
   "compiler_exe_sha256": "8328d44e29aafb5779e4424c639fa18cbd0a437cf71faa0b0f1ccc7b2c6fb98c",
-  "source_inventory_sha256": "17c1f9bc40c03f51e1c9975db28638d7d900df620f1750b050ccf5cbf7f67c1d",
+  "source_inventory_sha256": "df030079f8d7185a52e417cf3713ad6204c3c7f3c7916e2015cb0e01a53ccc2e",
   "source_inventory": {
     "cmd/auth.go": "528e4863e01e8d6c1450b27f2d1a03349414fed13c2ad489c9b66a44d05023b3",
     "cmd/auth_test.go": "4bf4d6b02d463f8ca33ed40dab637bac5c2f173a19b533ae425c340b6a776326",
@@ -23,7 +23,7 @@
     "cmd/gg/progress.go": "5a835298c383134b95f0d5becb6ec9d246badeaaf7f1a945bb05ae478a8e2d15",
     "cmd/gg/progress_test.go": "f357b00c71dd29940520fbca14935210cdd709a8029fc37724e26df9ee34fb03",
     "cmd/gg/terminal_fixture_test.go": "4ddcb98b89fdb1252d3d0d9d499d3e4b8aabd8eaf09439624674cec7ff5069d6",
-    "cmd/gg/verification.go": "66cc3eab01455b4d6b64ece704babf73d1a1b9ef41d44884d18bf8a97c594b7b",
+    "cmd/gg/verification.go": "06a1b978b9e955aee816b0f65c8909ca1ce3d5c3700560329a203faa1cca282d",
     "cmd/gg/verification_test.go": "bea843c7d77be86374a636ecceafdb04d8d67ec29783cfd97c94befc98da977b",
     "cmd/gg-setup/gui_windows.go": "f2aa3ca089360eecf12dbba0db109cdf0b498d1bb03dc7fd5181173a748c85da",
     "cmd/gg-setup/main.go": "089c5a70fe7b72a5e79f9eb4ca0fd49c8d686cda1fea6ce83194cc75b1227523",
@@ -378,7 +378,7 @@
   ],
   "network_during_build": "disabled",
   "repeat_build_sha256_match": true,
-  "executable_sha256": "b56a593bb588f0d84a176ce8f8e7a1bfdb8471aed2fc56b883ae4d63520e10f2",
+  "executable_sha256": "0b1785354b719795016320432d42bf275dfbf4ee64b86f45db3a5774311e475c",
   "limitations": [
     "Repeat build used the same machine and toolchain cache.",
     "Not an independent audit, signed attestation or guarantee of safety."

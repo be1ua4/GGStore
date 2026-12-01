@@ -5,22 +5,25 @@ import json
 import math
 import time
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit, QComboBox
-from PySide6.QtCore import Qt
+
+from .theme import apply_dark_titlebar
 
 
 class VerificationDialog(QDialog):
     def __init__(self, challenge, parent=None):
         super().__init__(parent)
         self.setWindowTitle('Подтверждение Apple Account')
-        self.setMinimumWidth(540)
+        self.setMinimumWidth(520)
+        apply_dark_titlebar(self)
         self.payload = None
         self.challenge = challenge
         self.until = time.monotonic() + challenge['retry_after']
         self.send_buttons = []
         layout = QVBoxLayout(self)
-        layout.setSpacing(14)
+        layout.setContentsMargins(24, 22, 24, 22)
+        layout.setSpacing(12)
 
         def text(value):
             widget = QLabel(value)
@@ -41,11 +44,13 @@ class VerificationDialog(QDialog):
             'cooldown': 'Подождите перед следующим запросом кода.',
             'delivery_not_confirmed': 'Если код уже пришёл, введите его ниже. Иначе можно запросить код ещё раз.',
             'no_phone_numbers': 'Apple не вернула доступных доверенных номеров для этой сессии.',
-            'store_not_verified': 'App Store не подтвердил вход с этим кодом. Вход не завершён; автоматическая повторная отправка отключена.',
+            'store_not_verified': 'App Store не подтвердил вход с этим кодом. Не вводите коды подряд — лучше проверьте сеть или отмените и подождите 1–2 минуты.',
         }
         error = challenge['error']
         if error:
-            text(errors[error])
+            err_lbl = text(errors[error])
+            if error in ('store_not_verified', 'cooldown', 'no_phone_numbers'):
+                err_lbl.setStyleSheet('color: #ff9f0a; font-weight: 500;')
         state = challenge['state']
         if state == 'method':
             text('Введите полученный код. Если его нет, выберите, куда его отправить.')
@@ -80,7 +85,8 @@ class VerificationDialog(QDialog):
         self.code.textChanged.connect(self.update_verify)
         self.code.returnPressed.connect(self.verify_if_valid)
         self.code.setFocus()
-        text('Код не сохраняется. Его проверит Apple.')
+        note = text('Код не сохраняется. Защита аккаунта: не меняйте VPN и не отправляйте запросы подряд.')
+        note.setObjectName('small')
         action('Отменить вход', 'cancel')
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_cooldown)

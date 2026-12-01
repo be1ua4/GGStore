@@ -65,14 +65,25 @@ func loginWithDelivery(store loginStore, storage *ggsecurity.Store, jar http.Coo
 		var next []byte
 		var e error
 		if len(ephemeral) == 0 {
-			seed, _ := storage.Get("anisette-v4")
-			defer clear(seed)
-			headers, next, e = storeauth.AnisetteHeaders(ctx, client, seed)
+			if savedGSA, getErr := storage.Get("gsa-anisette-v1"); getErr == nil && len(savedGSA) > 0 {
+				headers, next, e = storeauth.FreshGSAHeaders(ctx, savedGSA)
+				clear(savedGSA)
+			} else {
+				e = storeauth.ErrGSAProtocol
+			}
+			if e != nil {
+				seed, _ := storage.Get("anisette-v4")
+				defer clear(seed)
+				headers, next, e = storeauth.AnisetteHeaders(ctx, client, seed)
+			}
 		} else {
 			headers, next, e = storeauth.FreshGSAHeaders(ctx, ephemeral)
 		}
 		if e != nil {
 			return nil, e
+		}
+		if storage != nil && len(next) > 0 {
+			_ = storage.Set("gsa-anisette-v1", next)
 		}
 		clear(ephemeral)
 		ephemeral = next

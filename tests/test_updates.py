@@ -165,3 +165,32 @@ class UpdateTests(unittest.TestCase):
                     with self.assertRaises(OSError):
                         updates.apply_staged_update(0,app_dir,staging,launch=False)
                 self.assertEqual((app_dir/'GGStore.exe').read_bytes(),b'new-exe')
+
+    def test_background_update_banner_and_prefetched_dialog(self):
+        from ggapp.gui import Window
+        app=QApplication.instance() or QApplication([])
+        win=Window(autostart=False)
+        self.assertFalse(win.update_banner.isVisible())
+        self.assertFalse(win.update_pill.isVisible())
+        sample={
+            'newer':True,
+            'version':'1.2.0',
+            'release_url':'https://github.com/be1ua4/GGStore/releases/tag/v1.2.0',
+            'download_url':'https://github.com/be1ua4/GGStore/releases/download/v1.2.0/GGStore-1.2.0-windows-x64.zip',
+            'filename':'GGStore-1.2.0-windows-x64.zip',
+            'size':1234,
+            'sha256':'a'*64,
+        }
+        win._on_bg_update_found(sample)
+        app.processEvents()
+        self.assertTrue(win.update_banner.isVisibleTo(win))
+        self.assertTrue(win.update_pill.isVisibleTo(win))
+        self.assertIn('1.2.0',win.update_banner_label.text())
+        win._dismiss_update_banner()
+        self.assertFalse(win.update_banner.isVisibleTo(win))
+        self.assertTrue(win.update_pill.isVisibleTo(win))
+        dlg=UpdateDialog(win,prefetched=sample)
+        self.assertEqual(dlg.update_info['version'],'1.2.0')
+        self.assertIn('1.2.0',dlg.note.text())
+        dlg.deleteLater()
+        win.close()

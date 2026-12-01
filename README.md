@@ -1,4 +1,4 @@
-# GGStore 1.0.1
+# GGStore 1.1.0
 
 Приложения из вашего Apple Account — снова на iPhone. Предварительная Windows
 версия; не продукт Apple. Независимый сторонний аудит не проводился.
@@ -7,12 +7,16 @@
 
 1. Скачайте и запустите установщик **[`GGStore-Setup.exe`](https://github.com/be1ua4/GGStore/releases/latest/download/GGStore-Setup.exe)**
    (мастер установки в стиле Apple с выбором папки — по умолчанию `%LOCALAPPDATA%\GGStore\App` без прав администратора, автоопределением свежего установления / переустановки / обновления / удаления, автоматическим закрытием запущенного приложения, созданием ярлыков на рабочем столе и в меню «Пуск», а также понятным удалением через «Параметры Windows → Приложения» с выбором, сохранять ли сессию и кэш IPA).
-2. Или скачайте портативный архив [`GGStore-1.0.1-windows-x64.zip`](https://github.com/be1ua4/GGStore/releases/latest) на странице релизов и распакуйте всю папку.
-3. Для обновления уже установленной программы откройте в окне **«··· → Обновить GGStore»** — приложение проверит Ed25519-подпись метаданных, скачает релиз с GitHub, проверит SHA-256 и `BUILD-PROVENANCE.json`, обновит файлы с сохранением вашей сессии и библиотеки и перезапустится.
+2. Или скачайте портативный архив [`GGStore-1.1.0-windows-x64.zip`](https://github.com/be1ua4/GGStore/releases/latest) на странице релизов и распакуйте всю папку.
+3. Программа автоматически проверяет обновления при запуске (Ed25519 без cookies/токенов) и показывает баннер, если вышла новая версия; также обновление доступно через **«··· → Обновить GGStore…»**.
 
 ## Запуск
 
-В 1.0.0 проект переименован в **GGStore** (`be1ua4/GGStore`):
+В 1.1.0 добавлены:
+
+- **Уведомление об обновлении:** тихая проверка нового релиза при старте (с Ed25519-подписью) с баннером в окне и кнопкой быстрого перехода.
+- **Защита Apple Account (`auth_shield` + постоянный `gsa-anisette-v1`):** сохранение machine-идентификатора GSA, немедленная остановка при блокировке/ограничении Apple, нарастающие локальные паузы между неудачными входами и подтверждение выхода.
+- **Apple Dark UX/UI:** тёмные системные заголовки DWM на всех окнах и диалогах, обновлённая цветовая палитра, индикатор подключения iPhone и цветовое выделение состояний приложений.
 
 - Установлена фирменная иконка приложения (`GGStore.exe`, `GGStore-Setup.exe`, верхняя панель и приветственный экран).
 - Интерфейс обновлён в едином тёмном стиле Apple с упрощённой панелью приветствия и встроенным локальным входом в Apple Account (Email + пароль + 2FA) прямо на старте.
@@ -164,9 +168,9 @@ IPA остаются в приватном локальном кэше `%LOCALAP
 ./.build-venv/Scripts/python tools/build_engine.py
 ./.build-venv/Scripts/python tools/check_advisories.py
 ./.build-venv/Scripts/python tools/build.py --name GGStore
-./.build-venv/Scripts/python tools/verify_frozen_07.py 1.0.1
+./.build-venv/Scripts/python tools/verify_frozen_07.py 1.1.0
 ./.build-venv/Scripts/python tools/package_release.py
-./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GGStore-1.0.1-windows-x64.zip
+./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GGStore-1.1.0-windows-x64.zip
 ./.build-venv/Scripts/python tools/build_installer.py
 ./.build-venv/Scripts/python tools/audit_native_binaries.py
 ```

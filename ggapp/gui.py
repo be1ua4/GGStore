@@ -17,9 +17,11 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
     QMessageBox, QMenu, QInputDialog, QSizePolicy, QStyledItemDelegate,
     QStyleOptionViewItem, QStyle, QCheckBox)
 
+from . import auth_shield
 from .core import ROOT, library_folder, app_id
 from .icons import IconLoader, placeholder
 from .store import run_store, Cancelled, StoreError
+from .theme import apply_dark_titlebar
 from .verification import VerificationDialog
 from .workflow import account_from_events, app_events, install_owned_app, probe_devices, merge_apps
 from .catalog import complete_catalog, known_app_id, archive_search, favorite_apps, with_favorites
@@ -49,23 +51,25 @@ def brand_icon():
 
 
 STYLE = '''
-QWidget { background: #141416; color: #f2f2f7; font-family: 'Segoe UI'; font-size: 13px; }
+QWidget { background: #121215; color: #f5f5f7; font-family: 'Segoe UI'; font-size: 13px; }
 QLabel { background: transparent; }
-QLabel#logo { background: #1f1f24; color: white; border: 1px solid #32323a; border-radius: 7px; font-size: 12px; font-weight: 700; }
+QLabel#logo { background: #1b1b20; color: white; border: 1px solid #303038; border-radius: 7px; font-size: 12px; font-weight: 700; }
 QLabel#brand { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
 QLabel#title { font-size: 25px; font-weight: 600; }
 QLabel#cardTitle { font-size: 20px; font-weight: 600; }
 QLabel#muted { color: #a1a1aa; }
 QLabel#small { color: #8e8e98; font-size: 12px; }
 QLabel#selected { font-size: 13px; font-weight: 500; }
-QFrame#card, QFrame#welcomeBanner { background: #1e1e22; border: 1px solid #2e2e34; border-radius: 12px; }
-QFrame#card QLabel, QFrame#welcomeBanner QLabel, QWidget#credsRow { background: transparent; }
-QFrame#devicePill { background: #1e1e22; border: 1px solid #2e2e34; border-radius: 9px; }
-QFrame#actionBar { background: #1e1e22; border: 1px solid #2e2e34; border-radius: 10px; }
-QPushButton { background: #2c2c32; border: 1px solid #3c3c44; border-radius: 7px; padding: 5px 12px; }
-QPushButton:hover { background: #383840; border-color: #4f4f59; }
-QPushButton:pressed { background: #222227; }
-QPushButton:disabled { background: #222226; border-color: #2c2c32; color: #6c6c76; }
+QLabel#countPill { background: #1c1c22; color: #9a9aa6; border: 1px solid #2c2c34; border-radius: 10px; padding: 2px 9px; font-size: 12px; }
+QFrame#card, QFrame#welcomeBanner { background: #1b1b1f; border: 1px solid #2c2c33; border-radius: 12px; }
+QFrame#card QLabel, QFrame#welcomeBanner QLabel, QFrame#updateBanner QLabel, QWidget#credsRow { background: transparent; }
+QFrame#updateBanner { background: #142234; border: 1px solid #264870; border-radius: 10px; }
+QFrame#devicePill { background: #1b1b1f; border: 1px solid #2c2c33; border-radius: 10px; }
+QFrame#actionBar { background: #1b1b1f; border: 1px solid #2c2c33; border-radius: 10px; }
+QPushButton { background: #292930; border: 1px solid #3a3a43; border-radius: 8px; padding: 5px 12px; }
+QPushButton:hover { background: #35353e; border-color: #4e4e5a; }
+QPushButton:pressed { background: #202026; }
+QPushButton:disabled { background: #1f1f24; border-color: #2a2a31; color: #6c6c76; }
 QPushButton#primary { background: #0a84ff; color: white; border: none; padding: 6px 16px; font-weight: 600; border-radius: 8px; }
 QPushButton#primary:hover { background: #2997ff; }
 QPushButton#primary:pressed { background: #0070df; }
@@ -74,18 +78,22 @@ QPushButton#danger { background: #ff453a; color: white; border: none; padding: 6
 QPushButton#danger:hover { background: #ff5d53; }
 QPushButton#danger:pressed { background: #d9362c; }
 QPushButton#link { background: transparent; border: none; color: #9ec0ea; padding: 4px 8px; border-radius: 6px; }
-QPushButton#link:hover { background: #2a2a30; color: white; }
-QLineEdit, QComboBox { background: #18181b; border: 1px solid #34343c; border-radius: 8px; padding: 5px 10px; selection-background-color: #0a84ff; }
+QPushButton#link:hover { background: #26262d; color: white; }
+QPushButton#updatePill { background: #152b44; color: #66b2ff; border: 1px solid #285180; border-radius: 10px; padding: 4px 11px; font-size: 12px; font-weight: 600; }
+QPushButton#updatePill:hover { background: #1c3a5c; color: #94cbff; border-color: #3a74b8; }
+QPushButton#accountPill { background: #1b1b21; color: #e2e2ea; border: 1px solid #2e2e37; border-radius: 8px; padding: 4px 10px; }
+QPushButton#accountPill:hover { background: #25252d; color: white; border-color: #42424d; }
+QLineEdit, QComboBox { background: #16161a; border: 1px solid #32323a; border-radius: 8px; padding: 5px 10px; selection-background-color: #0a84ff; }
 QLineEdit:focus, QComboBox:focus { border-color: #0a84ff; }
 QComboBox { padding-right: 22px; }
 QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 20px; border: none; background: transparent; }
 QComboBox::down-arrow { image: none; width: 0px; height: 0px; }
-QComboBox QAbstractItemView { background: #242429; border: 1px solid #3f3f47; padding: 4px; selection-background-color: #214467; }
-QTableWidget { background: #1a1a1d; border: 1px solid #2e2e34; border-radius: 10px; outline: none; selection-background-color: #1f4266; selection-color: white; }
-QTableWidget::item { border-bottom: 1px solid #25252a; padding: 2px 8px; }
-QTableWidget::item:hover { background: #232328; }
-QTableWidget::item:selected { background: #1f4266; }
-QHeaderView::section { background: #1e1e22; color: #95959f; font-size: 12px; font-weight: 500; border: none; border-bottom: 1px solid #303036; padding: 5px 8px; }
+QComboBox QAbstractItemView { background: #222228; border: 1px solid #3c3c46; padding: 4px; selection-background-color: #214467; }
+QTableWidget { background: #17171b; border: 1px solid #2c2c33; border-radius: 10px; outline: none; selection-background-color: #1d3f63; selection-color: white; }
+QTableWidget::item { border-bottom: 1px solid #222228; padding: 2px 8px; }
+QTableWidget::item:hover { background: #202026; }
+QTableWidget::item:selected { background: #1d3f63; }
+QHeaderView::section { background: #1b1b1f; color: #9696a2; font-size: 12px; font-weight: 500; border: none; border-bottom: 1px solid #2e2e36; padding: 5px 8px; }
 QScrollBar:vertical { width: 9px; background: transparent; margin: 2px; }
 QScrollBar::handle:vertical { background: #4a4a52; border-radius: 4px; min-height: 28px; }
 QScrollBar::handle:vertical:hover { background: #6b6b76; }
@@ -207,7 +215,9 @@ class AccountDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle('Вход в Apple Account')
+        self.setWindowIcon(brand_icon())
         self.setMinimumWidth(440)
+        apply_dark_titlebar(self)
         self.credentials = None
         box = QVBoxLayout(self)
         box.setContentsMargins(28, 28, 28, 28)
@@ -255,6 +265,7 @@ class AppStoreDialog(QDialog):
         self.apps=[]
         self.setWindowTitle('Поиск в App Store')
         self.setWindowIcon(brand_icon())
+        apply_dark_titlebar(self)
         self.resize(940,min(720,QApplication.primaryScreen().availableGeometry().height()-60))
         self.icons=IconLoader(self)
         self.icons.ready.connect(self.apply_icon)
@@ -464,10 +475,11 @@ def _install_dir_writable(folder: Path) -> bool:
 
 
 class UpdateDialog(QDialog):
-    def __init__(self,parent):
+    def __init__(self,parent,*,prefetched=None):
         super().__init__(parent)
         self.setWindowTitle('Обновление GGStore')
         self.setWindowIcon(brand_icon())
+        apply_dark_titlebar(self)
         self.resize(540,220)
         self.release_url=None
         self.update_info=None
@@ -500,6 +512,8 @@ class UpdateDialog(QDialog):
         self.downloader.progress.connect(self.download_progress)
         self.downloader.failed.connect(self.download_failed)
         self.downloader.ready.connect(self.download_ready)
+        if prefetched is not None:
+            self.loaded(prefetched)
     def open_release_page(self):
         if self.release_url:
             QDesktopServices.openUrl(QUrl(self.release_url))
@@ -582,6 +596,7 @@ class UninstallDialog(QDialog):
         self.setWindowTitle('Удаление GGStore')
         self.setWindowIcon(brand_icon())
         self.setFixedWidth(480)
+        apply_dark_titlebar(self)
         self.remove_user_data = False
         box = QVBoxLayout(self)
         box.setContentsMargins(24, 24, 24, 20)
@@ -623,6 +638,7 @@ class Window(QMainWindow):
         self.autostart = autostart
         self.setWindowTitle('GGStore — ваши приложения на iPhone')
         self.setWindowIcon(brand_icon())
+        apply_dark_titlebar(self)
         available=QApplication.primaryScreen().availableGeometry()
         self.resize(min(1180,available.width()),min(780,max(400,available.height()-40)))
         self.setMinimumSize(760, 400)
@@ -636,12 +652,16 @@ class Window(QMainWindow):
         self.status_base = ''
         self.worker = self.device_worker = None
         self.account_data = self.pending_password = None
+        self._login_email_hint = ''
         self.failed_app_id = self.install_app_id = None
         self.operation = self.phase_name = self.last_error = self.last_device_error = ''
         self.installing = self.close_requested = self.closing = False
         self.after_finished = None
         self.pending_catalog_choice=None
         self.catalog_country = 'us'
+        self.available_update = None
+        self.bg_update_checker = UpdateChecker(self)
+        self.bg_update_checker.result.connect(self._on_bg_update_found)
         self.icons = IconLoader(self)
         self.icons.ready.connect(self.apply_icon)
         root = QWidget()
@@ -662,21 +682,32 @@ class Window(QMainWindow):
             logo.setText('GG')
         top.addWidget(logo)
         self.brand_label=label('GGStore', 'brand')
-        top.addWidget(self.brand_label)
-        self.count = label('', 'small')
+        top.addWidget(self.brand_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.count = label('', 'countPill')
         self.count.setWordWrap(False)
-        top.addWidget(self.count)
+        top.addWidget(self.count, 0, Qt.AlignmentFlag.AlignVCenter)
         top.addStretch()
-        self.account_button = button('Мой аккаунт', self.account_menu, link=True)
+        self.update_pill = button('Обновление', self.check_updates)
+        self.update_pill.setObjectName('updatePill')
+        self.update_pill.setToolTip('Доступна новая версия GGStore')
+        self.update_pill.hide()
+        top.addWidget(self.update_pill)
+        self.account_button = button('Мой аккаунт', self.account_menu)
+        self.account_button.setObjectName('accountPill')
         self.account_button.hide()
         self.account_button.setMaximumWidth(200)
         phone_card = QFrame()
         self.phone_card=phone_card
         phone_card.setObjectName('devicePill')
-        phone_card.setFixedWidth(230)
+        phone_card.setFixedWidth(245)
         phone = QHBoxLayout(phone_card)
         phone.setContentsMargins(11, 4, 10, 4)
-        phone.setSpacing(6)
+        phone.setSpacing(7)
+        self.phone_dot = QLabel('●')
+        self.phone_dot.setFixedWidth(10)
+        self.phone_dot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.phone_dot.setStyleSheet('font-size: 9px; color: #6e6e78;')
+        phone.addWidget(self.phone_dot)
         phone_text=QVBoxLayout()
         phone_text.setSpacing(0)
         self.phone_title = ElidedLabel('Подключите iPhone')
@@ -744,6 +775,22 @@ class Window(QMainWindow):
         row.addLayout(filters)
         box.addWidget(self.catalog_bar)
         self.catalog_bar.hide()
+        self.update_banner = QFrame()
+        self.update_banner.setObjectName('updateBanner')
+        upd_row = QHBoxLayout(self.update_banner)
+        upd_row.setContentsMargins(14, 7, 10, 7)
+        upd_row.setSpacing(10)
+        self.update_banner_label = label('Доступна новая версия GGStore.', 'selected')
+        upd_row.addWidget(self.update_banner_label, 1)
+        self.update_now_btn = button('Обновить', self.check_updates, primary=True)
+        self.update_now_btn.setFixedHeight(28)
+        upd_row.addWidget(self.update_now_btn)
+        upd_dismiss = button('×', self._dismiss_update_banner, link=True)
+        upd_dismiss.setFixedSize(26, 26)
+        upd_dismiss.setToolTip('Скрыть уведомление')
+        upd_row.addWidget(upd_dismiss)
+        self.update_banner.hide()
+        box.addWidget(self.update_banner)
         self.welcome = QFrame()
         self.welcome.setObjectName('welcomeBanner')
         welcome_outer = QVBoxLayout(self.welcome)
@@ -764,9 +811,12 @@ class Window(QMainWindow):
         welcome_text.addWidget(self.welcome_title)
         self.welcome_detail = label('1. Войдите в Apple Account   →   2. Подключите iPhone кабелем   →   3. Устанавливайте приложения', 'muted')
         welcome_text.addWidget(self.welcome_detail)
-        self.password_note = label('Пароль не сохраняется на диске и передаётся напрямую в Apple.', 'small')
+        self.password_note = label('Защита аккаунта активна · пароль не сохраняется на диске и передаётся напрямую в Apple.', 'small')
         welcome_text.addWidget(self.password_note)
         welcome.addLayout(welcome_text,1)
+        self.clear_shield_btn = button('Снять паузу', self._clear_shield_cooldown, link=True)
+        self.clear_shield_btn.hide()
+        welcome.addWidget(self.clear_shield_btn, 0, Qt.AlignmentFlag.AlignVCenter)
         welcome_outer.addLayout(welcome)
         self.creds_container = QWidget()
         self.creds_container.setObjectName('credsRow')
@@ -856,11 +906,15 @@ class Window(QMainWindow):
         self.elapsed_timer = QTimer(self)
         self.elapsed_timer.setInterval(1000)
         self.elapsed_timer.timeout.connect(self.show_elapsed)
+        self.cooldown_timer = QTimer(self)
+        self.cooldown_timer.setInterval(1000)
+        self.cooldown_timer.timeout.connect(self._refresh_cooldown_banner)
         self.render_apps()
         if autostart:
             self.usb_timer.start()
             QTimer.singleShot(100, self.restore_session)
             QTimer.singleShot(200, self.refresh_devices)
+            QTimer.singleShot(2500, self.check_updates_silently)
 
     def _set_welcome_mode(self, show_inputs: bool, button_text: str | None = None, show_button: bool = True):
         self.welcome_email.setVisible(show_inputs)
@@ -875,6 +929,51 @@ class Window(QMainWindow):
             self.login_button.setText(button_text)
         self.login_button.setVisible(show_button)
 
+    def check_updates_silently(self):
+        if self.closing or self.close_requested:
+            return
+        self.bg_update_checker.check()
+
+    def _on_bg_update_found(self, result):
+        if not isinstance(result, dict) or not result.get('newer'):
+            return
+        self.available_update = result
+        version = str(result.get('version') or '').strip()
+        self.update_pill.setText(f'Обновить до {version}')
+        self.update_pill.setToolTip(f'Доступна новая версия GGStore {version} (Ed25519 подтверждён)')
+        self.update_pill.show()
+        self.update_banner_label.setText(f'Доступна новая версия GGStore {version} · Подпись Ed25519 подтверждена')
+        self.update_banner.show()
+
+    def _dismiss_update_banner(self):
+        self.update_banner.hide()
+
+    def _refresh_cooldown_banner(self):
+        if self.account_data:
+            self.cooldown_timer.stop()
+            self.clear_shield_btn.hide()
+            return
+        email = self._login_email_hint or self.welcome_email.text().strip()
+        left, reason = auth_shield.remaining_cooldown(email)
+        if left <= 0:
+            self.cooldown_timer.stop()
+            self.clear_shield_btn.hide()
+            if not self.worker:
+                self.signed_out()
+            return
+        label_reason = 'После блокировки Apple аккаунт нужно разблокировать на iforgot.apple.com.' if reason == 'locked' else 'Временная защитная пауза от частых попыток входа.'
+        self.welcome.show()
+        self.welcome_title.setText(f'Защита Apple Account · пауза {left} с')
+        self.welcome_detail.setText(f'{label_reason} Повторная попытка возможна через {left} с.')
+        self.clear_shield_btn.show()
+
+    def _clear_shield_cooldown(self):
+        email = self._login_email_hint or self.welcome_email.text().strip()
+        auth_shield.clear_cooldown(email)
+        self.cooldown_timer.stop()
+        self.clear_shield_btn.hide()
+        self.signed_out()
+
     def store(self, worker, *args):
         scope=getattr(worker,'account_scope',None) if args and args[0] not in ('auth','prepare') else None
         return run_store(list(args), worker.ask, worker.cancel, worker.status.emit,account_scope=scope)
@@ -885,7 +984,7 @@ class Window(QMainWindow):
         narrow=self.width()<1200
         self.brand_label.show()
         self.count.setVisible(self.width()>=900)
-        self.phone_card.setFixedWidth(180 if narrow else 230)
+        self.phone_card.setFixedWidth(210 if narrow else 245)
         self.account_button.setMaximumWidth(90 if narrow else 200)
         if self.account_data:
             self.account_button.setText('Аккаунт' if narrow else self.account_button.fontMetrics().elidedText(self.account_data['email'],Qt.TextElideMode.ElideMiddle,170))
@@ -1022,6 +1121,17 @@ class Window(QMainWindow):
             self.reload_apps()
             return
         email_text = self.welcome_email.text().strip()
+        left, reason = auth_shield.remaining_cooldown(email_text)
+        if left > 0:
+            self._login_email_hint = email_text
+            self.welcome_password.clear()
+            self._set_welcome_mode(True, 'Войти в Apple Account', True)
+            self._refresh_cooldown_banner()
+            self.cooldown_timer.start()
+            return
+        self._login_email_hint = email_text
+        self.cooldown_timer.stop()
+        self.clear_shield_btn.hide()
         password_text = self.welcome_password.text()
         inline_creds = None
         if email_text and password_text and not any(c in (email_text + password_text) for c in '\r\n'):
@@ -1062,6 +1172,9 @@ class Window(QMainWindow):
         if not result:
             self.signed_out()
             return
+        auth_shield.record_success(self._login_email_hint or result['account'].get('email', ''))
+        self.cooldown_timer.stop()
+        self.clear_shield_btn.hide()
         self.set_account(result['account'])
         self.show_apps(result['events'])
         self.status.setText('Выберите приложение и нажмите «Установить на iPhone».')
@@ -1131,7 +1244,8 @@ class Window(QMainWindow):
                 origin += ' · Нет данных'
             version = QTableWidgetItem(origin)
             version.setToolTip('Избранная карточка. Apple проверит доступ после входа; добавление в избранное не создаёт лицензию.' if app.get('_catalogOnly') else 'Наличие на iPhone не подтверждает право загрузки для текущего аккаунта.' if not app['inPurchases'] else 'Приложение найдено в истории покупок аккаунта.')
-            version.setForeground(QColor('#96969f'))
+            status_color = {'installed': '#58d67d', 'offloaded': '#6cb4ff', 'pending': '#ffd166', 'previous': '#b5b5c0'}.get(state, '#7c7d87' if app.get('_catalogOnly') else '#9ea0aa')
+            version.setForeground(QColor(status_color))
             version.setTextAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
             self.store_table.setItem(row,0,name)
             self.store_table.setItem(row,1,version)
@@ -1385,6 +1499,7 @@ class Window(QMainWindow):
         self.device_picker.setVisible(len(devices)>1)
         self.phone_title.setVisible(len(devices)<=1)
         self.phone_help.setVisible(not devices)
+        self.phone_dot.setStyleSheet('font-size: 9px; color: #30d158;' if devices else 'font-size: 9px; color: #6e6e78;')
         if not devices:
             self.phone_title.setText('Подключите iPhone')
             self.phone_detail.setText('Кабелем к этому компьютеру')
@@ -1463,7 +1578,13 @@ class Window(QMainWindow):
                 err_text = ' '.join(str(error).split()).strip()
                 detail = (err_text[:180] + ' Сохранённый вход не потерян.') if err_text else 'Проверьте интернет и повторите попытку. Уже сохранённый вход не потерян.'
             else:
-                detail = str(error)
+                if self.operation == 'login':
+                    dur, _ = auth_shield.record_failure(self._login_email_hint or self.welcome_email.text().strip(), code)
+                    detail = f'{error}\nЗащита аккаунта: следующая попытка через {dur} с.'
+                    self.cooldown_timer.start()
+                    self.clear_shield_btn.show()
+                else:
+                    detail = str(error)
             self.welcome_detail.setText(detail)
             self._set_welcome_mode(not self.account_data, 'Повторить' if self.account_data else 'Попробовать ещё раз', True)
             self.status.setText('')
@@ -1545,13 +1666,28 @@ class Window(QMainWindow):
     def check_updates(self):
         if self.worker or self.installing:
             return
-        dialog=UpdateDialog(self)
-        dialog.checker.check()
+        dialog=UpdateDialog(self,prefetched=self.available_update)
+        if self.available_update is None:
+            dialog.checker.check()
         dialog.exec()
         dialog.deleteLater()
+    def _confirm_sign_out(self, heading: str) -> bool:
+        box = QMessageBox(
+            QMessageBox.Icon.Question,
+            heading,
+            'Выход очистит сохранённую сессию на этом компьютере. При следующем входе Apple может снова запросить код 2FA.\n\nЕсли список не обновился из-за сети, лучше нажать «Повторить» вместо выхода.',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            self,
+        )
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        return box.exec() == QMessageBox.StandardButton.Yes
     def logout(self):
+        if not self._confirm_sign_out('Выйти из аккаунта?'):
+            return
         self.begin('logout',lambda w:self.store(w,'auth','revoke'),lambda _:self.signed_out())
     def switch_account(self):
+        if not self._confirm_sign_out('Сменить аккаунт?'):
+            return
         def done(_):
             self.signed_out()
             self.after_finished=self.login
@@ -1572,7 +1708,9 @@ class Window(QMainWindow):
             return
         self.close_requested = True
         self.elapsed_timer.stop()
+        self.cooldown_timer.stop()
         self.usb_timer.stop()
+        self.bg_update_checker.cancel()
         self.icons.clear()
         if self.worker:
             self.worker.cancel.set()
