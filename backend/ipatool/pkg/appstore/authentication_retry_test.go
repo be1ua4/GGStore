@@ -155,6 +155,22 @@ var _ = Describe("Authentication recovery", func() {
 		Entry("HTTP 200", http.StatusOK),
 		Entry("HTTP 403", http.StatusForbidden),
 	)
+
+	It("does not silently retry attempt 1 when CustomerMessage is populated or authCode is set", func() {
+		sut := &appstore{}
+		for _, tc := range []struct {
+			authCode string
+			data     loginResult
+		}{
+			{authCode: "", data: loginResult{FailureType: FailureTypeInvalidCredentials, CustomerMessage: "Your Apple ID or password was incorrect."}},
+			{authCode: "123456", data: loginResult{FailureType: FailureTypeInvalidCredentials}},
+		} {
+			res := apphttp.Result[loginResult]{StatusCode: 200, Data: tc.data}
+			retry, _, err := sut.parseLoginResponse(&res, 1, tc.authCode, testAuthEndpoint)
+			Expect(retry).To(BeFalse())
+			Expect(err).To(HaveOccurred())
+		}
+	})
 })
 
 // The adapter only redirects network traffic to the local server; login still

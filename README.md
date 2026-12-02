@@ -1,4 +1,4 @@
-# GGStore 1.1.1
+# GGStore 1.1.2
 
 Приложения из вашего Apple Account — снова на iPhone. Предварительная Windows
 версия; не продукт Apple. Независимый сторонний аудит не проводился.
@@ -7,10 +7,14 @@
 
 1. Скачайте и запустите установщик **[`GGStore-Setup.exe`](https://github.com/be1ua4/GGStore/releases/latest/download/GGStore-Setup.exe)**
    (мастер установки в стиле Apple с выбором папки — по умолчанию `%LOCALAPPDATA%\GGStore\App` без прав администратора, автоопределением свежего установления / переустановки / обновления / удаления, автоматическим закрытием запущенного приложения, созданием ярлыков на рабочем столе и в меню «Пуск», а также понятным удалением через «Параметры Windows → Приложения» с выбором, сохранять ли сессию и кэш IPA).
-2. Или скачайте портативный архив [`GGStore-1.1.1-windows-x64.zip`](https://github.com/be1ua4/GGStore/releases/latest) на странице релизов и распакуйте всю папку.
+2. Или скачайте портативный архив [`GGStore-1.1.2-windows-x64.zip`](https://github.com/be1ua4/GGStore/releases/latest) на странице релизов и распакуйте всю папку.
 3. Программа автоматически проверяет обновления при запуске (Ed25519 без cookies/токенов) и показывает баннер, если вышла новая версия; также обновление доступно через **«··· → Обновить GGStore…»**.
 
 ## Запуск
+
+В 1.1.2 усилена защита учётной записи при входе:
+
+- **Единая идентичность ПК:** заголовки `anisette` при provisioning и `GSA` приведены к общему профилю и корректному часовому поясу `UTC±HH:MM` (вместо `"Local"` на Windows), убран скрытый автоповтор `attempt=2` на заполненные ошибки и 2FA, а `auth revoke` (`Выйти` / `Сменить аккаунт`) больше не стирает локальный machine-идентификатор (`anisette-v4` / `gsa-anisette-v1`). В интерфейсе добавлена подсказка использовать 1 личный аккаунт без VPN и предупреждение при смене аккаунта.
 
 В 1.1.1 исправлено:
 
@@ -172,9 +176,9 @@ IPA остаются в приватном локальном кэше `%LOCALAP
 ./.build-venv/Scripts/python tools/build_engine.py
 ./.build-venv/Scripts/python tools/check_advisories.py
 ./.build-venv/Scripts/python tools/build.py --name GGStore
-./.build-venv/Scripts/python tools/verify_frozen_07.py 1.1.1
+./.build-venv/Scripts/python tools/verify_frozen_07.py 1.1.2
 ./.build-venv/Scripts/python tools/package_release.py
-./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GGStore-1.1.1-windows-x64.zip
+./.build-venv/Scripts/python tools/sign_update.py sign --archive dist/GGStore-1.1.2-windows-x64.zip
 ./.build-venv/Scripts/python tools/build_installer.py
 ./.build-venv/Scripts/python tools/audit_native_binaries.py
 ```

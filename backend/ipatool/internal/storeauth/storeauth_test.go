@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -46,5 +47,15 @@ var _ = Describe("local anisette state", func() {
 		Expect(headers.Get("X-Apple-I-MD-RINFO")).To(Equal("123"))
 		Expect(headers.Get("X-Mme-Device-Id")).To(Equal("00010203-0405-0607-0809-0a0b0c0d0e0f"))
 		Expect(headers.Get("X-MMe-Client-Info")).To(Equal(anisetteClientInfo))
+		Expect(anisetteClientInfo).To(Equal(gsaClientInfo))
+		Expect(headers.Get("X-Apple-I-TimeZone")).NotTo(Equal("Local"))
+		Expect(headers.Get("X-Apple-I-TimeZone")).NotTo(BeEmpty())
+	})
+
+	It("formats Windows Local timezone as UTC offset instead of literal Local", func() {
+		Expect(anisetteTimeZone(time.Date(2026, 12, 2, 3, 0, 0, 0, time.FixedZone("Local", 3*3600)))).To(Equal("UTC+03:00"))
+		Expect(anisetteTimeZone(time.Date(2026, 12, 2, 3, 0, 0, 0, time.FixedZone("Local", -5*3600)))).To(Equal("UTC-05:00"))
+		Expect(anisetteTimeZone(time.Date(2026, 12, 2, 3, 0, 0, 0, time.FixedZone("Local", 0)))).To(Equal("UTC"))
+		Expect(anisetteTimeZone(time.Date(2026, 12, 2, 3, 0, 0, 0, time.UTC))).To(Equal("UTC"))
 	})
 })

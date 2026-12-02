@@ -125,7 +125,7 @@ func run(args []string) error {
 	}
 	directory := filepath.Join(root, "GG IPA", "Session")
 	if args[0] == "auth" && len(args) == 2 && args[1] == "revoke" {
-		if err := ggsecurity.ClearSession(directory); err != nil {
+		if err := ggsecurity.ClearAuthSession(directory); err != nil {
 			return err
 		}
 		emit(map[string]any{"success": true})

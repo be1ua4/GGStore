@@ -815,7 +815,7 @@ class Window(QMainWindow):
         welcome_text.addWidget(self.welcome_title)
         self.welcome_detail = label('1. Войдите в Apple Account   →   2. Подключите iPhone кабелем   →   3. Устанавливайте приложения', 'muted')
         welcome_text.addWidget(self.welcome_detail)
-        self.password_note = label('Защита аккаунта активна · пароль не сохраняется на диске и передаётся напрямую в Apple.', 'small')
+        self.password_note = label('Используйте 1 личный Apple Account на этом ПК без VPN · пароль не сохраняется на диске.', 'small')
         welcome_text.addWidget(self.password_note)
         welcome.addLayout(welcome_text,1)
         self.clear_shield_btn = button('Снять паузу', self._clear_shield_cooldown, link=True)
@@ -1694,10 +1694,21 @@ class Window(QMainWindow):
         dialog.exec()
         dialog.deleteLater()
     def _confirm_sign_out(self, heading: str) -> bool:
+        if heading == 'Сменить аккаунт?':
+            body = (
+                'Частая смена разных Apple Account на одном ПК повышает риск проверки безопасности со стороны Apple.\n\n'
+                'Текущая сессия будет очищена (машинный идентификатор этого ПК сохранится), а при следующем входе Apple может снова запросить код 2FA.\n\n'
+                'Если список просто не обновился из-за сети, нажмите «Повторить» вместо выхода.'
+            )
+        else:
+            body = (
+                'Выход очистит сохранённую сессию на этом компьютере (машинный идентификатор ПК сохранится). При следующем входе Apple может снова запросить код 2FA.\n\n'
+                'Если список не обновился из-за сети, лучше нажать «Повторить» вместо выхода.'
+            )
         box = QMessageBox(
             QMessageBox.Icon.Question,
             heading,
-            'Выход очистит сохранённую сессию на этом компьютере. При следующем входе Apple может снова запросить код 2FA.\n\nЕсли список не обновился из-за сети, лучше нажать «Повторить» вместо выхода.',
+            body,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             self,
         )

@@ -130,6 +130,32 @@ func (s *Store) Clear() error {
 	return ClearSession(filepath.Dir(s.path))
 }
 
+// ClearAuthSession removes account tokens, cookies, and per-account recovery caches
+// while preserving local machine provisioning state (anisette-v4 / gsa-anisette-v1)
+// so re-signing in on the same PC does not look like a brand-new virtual machine.
+func ClearAuthSession(directory string) error {
+	if !filepath.IsAbs(directory) {
+		return errors.New("session directory must be absolute")
+	}
+	s, err := Open(directory)
+	if err != nil {
+		return ClearSession(directory)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key, value := range s.values {
+		if key == "anisette-v4" || key == "gsa-anisette-v1" {
+			continue
+		}
+		clear(value)
+		delete(s.values, key)
+	}
+	if len(s.values) == 0 {
+		return ClearSession(directory)
+	}
+	return s.save()
+}
+
 // ClearSession also permits logout when a damaged DPAPI file cannot be opened.
 // Only this app's exact session filename is removed; no recursive operation.
 func ClearSession(directory string) error {

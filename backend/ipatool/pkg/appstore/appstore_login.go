@@ -415,7 +415,7 @@ func (t *appstore) parseLoginResponse(res *http.Result[loginResult], attempt int
 		}
 
 		retry = true
-	} else if attempt == 1 && res.Data.FailureType == FailureTypeInvalidCredentials {
+	} else if attempt == 1 && authCode == "" && strings.TrimSpace(res.Data.CustomerMessage) == "" && res.Data.FailureType == FailureTypeInvalidCredentials {
 		retry = true
 	} else if res.Data.FailureType == "" && res.Data.CustomerMessage == CustomerMessageBadLogin {
 		if authCode == "" {

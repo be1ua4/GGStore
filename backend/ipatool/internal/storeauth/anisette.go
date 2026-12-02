@@ -26,8 +26,8 @@ const (
 	machineDSID        = ^uint64(1)
 	machineStartURL    = "https://gsa.apple.com/grandslam/MidService/startMachineProvisioning"
 	machineFinishURL   = "https://gsa.apple.com/grandslam/MidService/finishMachineProvisioning"
-	anisetteClientInfo = "<MacBookPro13,3> <Mac OS X;10.12.6;16G29> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
-	anisetteUserAgent  = "akd/1.0 CFNetwork/811.5.4 Darwin/16.7.0"
+	anisetteClientInfo = gsaClientInfo
+	anisetteUserAgent  = "akd/1.0 CFNetwork/1568.200.51 Darwin/25.0.0"
 )
 
 type anisetteState struct {
@@ -225,12 +225,29 @@ func anisetteHeaders(state *anisetteState, otp, mid []byte) http.Header {
 	headers.Set("X-Apple-I-MD-RINFO", strconv.FormatUint(state.RoutingInfo, 10))
 	headers.Set("X-Apple-I-MD-LU", localUserID)
 	headers.Set("X-Apple-I-SRL-NO", "0")
-	headers.Set("X-Apple-I-TimeZone", now.Location().String())
+	headers.Set("X-Apple-I-TimeZone", anisetteTimeZone(now))
 	headers.Set("X-Apple-Locale", "en_US")
 	headers.Set("X-Mme-Device-Id", deviceID)
 	headers.Set("X-MMe-Client-Info", anisetteClientInfo)
 
 	return headers
+}
+
+func anisetteTimeZone(now time.Time) string {
+	name := now.Location().String()
+	if name != "" && name != "Local" {
+		return name
+	}
+	_, offset := now.Zone()
+	if offset == 0 {
+		return "UTC"
+	}
+	sign := "+"
+	if offset < 0 {
+		sign = "-"
+		offset = -offset
+	}
+	return fmt.Sprintf("UTC%s%02d:%02d", sign, offset/3600, (offset%3600)/60)
 }
 
 func anisetteIdentityHeaders(identifier []byte) (string, string) {

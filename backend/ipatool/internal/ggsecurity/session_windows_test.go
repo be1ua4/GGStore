@@ -187,3 +187,50 @@ func TestOpenRejectsNonRegularSessionPath(t *testing.T) {
 		t.Fatal("directory at session.dpapi accepted")
 	}
 }
+
+func TestClearAuthSessionPreservesMachineIdentity(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range map[string]string{
+		"account":              `{"email":"user@example.com","passwordToken":"secret-token"}`,
+		"cookies":              `{"cookie":{}}`,
+		"recovered-apps-v1:42": `[{"id":1}]`,
+		"anisette-v4":          `{"identifier":"keep-store"}`,
+		"gsa-anisette-v1":      `{"identifier":"keep-gsa"}`,
+	} {
+		if err := s.Set(k, []byte(v)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := ClearAuthSession(dir); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, removed := range []string{"account", "cookies", "recovered-apps-v1:42"} {
+		if _, err := reopened.Get(removed); !errors.Is(err, ErrMissing) {
+			t.Fatalf("expected %s to be removed, got err=%v", removed, err)
+		}
+	}
+	for _, kept := range []string{"anisette-v4", "gsa-anisette-v1"} {
+		if v, err := reopened.Get(kept); err != nil || len(v) == 0 {
+			t.Fatalf("expected %s to be preserved, got len=%d err=%v", kept, len(v), err)
+		}
+	}
+
+	// Damaged DPAPI files still get removed cleanly.
+	if err := os.WriteFile(filepath.Join(dir, "session.dpapi"), []byte("corrupt-dpapi"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := ClearAuthSession(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "session.dpapi")); !os.IsNotExist(err) {
+		t.Fatal("expected damaged session file to be removed")
+	}
+}
